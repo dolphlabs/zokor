@@ -1,7 +1,8 @@
 // Logging.
 //
-// One record per request, plus the server's own lines (routes mapped,
-// listening, dropped records), on by default:
+// The server's own lines (routes mapped, listening, dropped records) are on
+// by default; one record per request is opt-in (LOG_REQUESTS=true), as
+// below:
 //
 //   [zokor] 51734  - 2026-10-12 18:47:01.123Z     LOG [HTTP] GET /users/:id 200 512B 10.0.0.4 req_1a2b... +3.21ms
 //
@@ -11,8 +12,8 @@
 //   {"time":"2026-10-12T18:47:01.123Z","level":"log","pid":51734,"context":"HTTP",...}
 //
 // LOG_FORMAT (pretty or json) overrides the choice, LOG_LEVEL (debug, log,
-// warn, error, off) sets the floor, LOG_REQUESTS=false keeps the server's
-// own lines and drops the per-request ones, and NO_COLOR turns colour off.
+// warn, error, off) sets the floor, LOG_REQUESTS=true adds the per-request
+// records, and NO_COLOR turns colour off.
 //
 // A request never waits on the log. The serve loop builds a LogEvent and
 // offers it to a bounded channel; one task drains it, formats, and writes
@@ -186,7 +187,7 @@ pub fn channel_logger(ch: chan[LogEvent], level: LogLevel,
 pub fn default_logger() -> Logger {
     let tty = io.is_tty(1);
     let no_color = len(proc.getenv("NO_COLOR") ?? "") > 0;
-    return console_logger(!tty, tty && !no_color, LogLevel.LOG, true);
+    return console_logger(!tty, tty && !no_color, LogLevel.LOG, false);
 }
 
 // LOG_FORMAT, LOG_LEVEL, LOG_REQUESTS and NO_COLOR over the default. A

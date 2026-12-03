@@ -996,7 +996,7 @@ nanoseconds / bytes): `idle_timeout` 60s, `header_timeout` 5s,
 `body_timeout` 30s, `write_timeout` 10s, `max_request_bytes` 16384 (413
 or 431 above it), `max_requests_per_conn` 100000, `shutdown_timeout` 30s,
 `max_connections` 10000 (past it: 503 + `Retry-After: 1`, then close),
-`request_ids` true (each dynamic request gets `X-Request-Id`: a valid
+`request_ids` false (set `REQUEST_IDS=true` and each dynamic request gets `X-Request-Id`: a valid
 incoming one, 1-64 of `[A-Za-z0-9._-]`, is reused; it is also in every
 error envelope and `c.request_id`), `trusted_proxies` none (`c.client_ip` is
 the socket's peer; behind a proxy set `TRUSTED_PROXIES=10.0.0.0/8,...` and

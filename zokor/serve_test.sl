@@ -38,6 +38,9 @@ fn test_default_server_config_is_safe() {
     assert(d.max_request_bytes > 0);
     assert(d.max_requests_per_conn > 0);
     assert(d.shutdown_timeout > 0);
+    // Per-request work is opt-in: no id, no per-request log record.
+    assert(!d.request_ids);
+    assert(!d.logger.requests);
 }
 
 fn test_server_config_from_defaults_when_unset() {
@@ -424,6 +427,7 @@ fn id_header(resp: str) -> str {
 fn test_serve_conn_gives_dynamic_requests_ids() {
     let r = serve_test_router();
     let sc = default_server_config();
+    sc.request_ids = true;
     let ok_resp = one_exchange(r, sc, "GET /hi HTTP/1.1\r\nHost: t\r\n" +
                                "Connection: close\r\n\r\n");
     if !is_generated(id_header(ok_resp)) {
@@ -466,7 +470,9 @@ fn test_serve_conn_answers_health_probes() {
 
 fn test_serve_conn_reuses_a_well_formed_client_id() {
     let r = serve_test_router();
-    let nf = one_exchange(r, default_server_config(),
+    let sc = default_server_config();
+    sc.request_ids = true;
+    let nf = one_exchange(r, sc,
                           "GET /nope HTTP/1.1\r\nHost: t\r\n" +
                           "X-Request-Id: client-7.A_b\r\n" +
                           "Connection: close\r\n\r\n");
@@ -505,7 +511,9 @@ fn test_serve_conn_request_ids_can_be_turned_off() {
 // The 500 a panicking handler leaves behind is answered under the
 // request's id too, in the header and the envelope.
 fn test_serve_conn_panic_500_carries_the_request_id() {
-    let resp = one_exchange(panic_test_router(), default_server_config(),
+    let sc = default_server_config();
+    sc.request_ids = true;
+    let resp = one_exchange(panic_test_router(), sc,
                             "GET /boom HTTP/1.1\r\nHost: t\r\n" +
                             "X-Request-Id: boom-1\r\n\r\n");
     if id_header(resp) != "boom-1" ||
@@ -798,6 +806,7 @@ fn s_static(c: Ctx[ServeState]) -> http.Response {
 fn test_serve_conn_logs_matched_unmatched_and_static_requests() {
     let ch: chan[LogEvent] = make_chan(16);
     let sc = log_config(ch);
+    sc.request_ids = true;
     let r = serve_test_router();
     r.static_bytes("/s", 200, "text/plain; charset=utf-8", b"fixed", s_static);
 
@@ -839,6 +848,7 @@ fn test_serve_conn_logs_matched_unmatched_and_static_requests() {
 fn test_serve_conn_logs_a_panic_with_its_request_id() {
     let ch: chan[LogEvent] = make_chan(16);
     let sc = log_config(ch);
+    sc.request_ids = true;
     let _resp = one_exchange(panic_test_router(), sc,
                              "GET /boom HTTP/1.1\r\nHost: t\r\nX-Request-Id: abc-1\r\n\r\n");
     let line = next_event(ch);
