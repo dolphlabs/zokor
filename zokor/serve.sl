@@ -63,7 +63,8 @@ pub gc struct ServerConfig {
     // X-Request-Id, else generated (request_id_for). It is sent back as
     // X-Request-Id and carried in every error envelope, so a customer
     // quoting it finds the exact request. Static routes are fixed bytes
-    // and carry none. On by default; REQUEST_IDS=false turns it off.
+    // and carry none. Off by default (an id costs an allocation and a
+    // header on every request); REQUEST_IDS=true turns it on.
     request_ids: bool,
     // Proxies whose forwarding header is believed for the client's
     // address (client.sl): TRUSTED_PROXIES, comma-separated IPv4
@@ -72,7 +73,9 @@ pub gc struct ServerConfig {
     // client.
     trusted_proxies: TrustedProxies,
     // Where request records and the server's own lines go (log.sl). On by
-    // default: zokor's console writer, started by listen_and_serve_with.
+    // default: zokor's console writer, started by listen_and_serve_with,
+    // which writes the server's own lines but no per-request record
+    // (LOG_REQUESTS=true adds them).
     // LOG_FORMAT, LOG_LEVEL, LOG_REQUESTS and NO_COLOR configure it;
     // no_logger() turns it off; channel_logger hands records to another
     // package.
@@ -147,7 +150,7 @@ pub fn default_server_config() -> ServerConfig {
         // in-flight request to finish, short enough that a deployment's
         // rollout is not left waiting on this one process indefinitely.
         shutdown_timeout: 30000000000,
-        request_ids: true,
+        request_ids: false,
         trusted_proxies: no_trusted_proxies(),
         logger: default_logger(),
         // 10,000: above any one instance's honest keep-alive load, and
@@ -161,7 +164,7 @@ pub fn default_server_config() -> ServerConfig {
 // The same defaults, overridable per field from config: IDLE_TIMEOUT,
 // READ_HEADER_TIMEOUT, READ_BODY_TIMEOUT, WRITE_TIMEOUT, SHUTDOWN_TIMEOUT
 // (durations, config.duration_or's format, e.g. "30s"), MAX_REQUEST_BYTES,
-// MAX_REQUESTS_PER_CONN (plain integers), REQUEST_IDS (true/false),
+// MAX_REQUESTS_PER_CONN (plain integers), REQUEST_IDS (true/false, off unless set),
 // TRUSTED_PROXIES and PROXY_HEADER (see trusted_proxies_from), LOG_FORMAT,
 // LOG_LEVEL, LOG_REQUESTS and NO_COLOR (see logger_from), MAX_CONNECTIONS
 // (a positive integer), and TLS_CERT_FILE, TLS_KEY_FILE,
