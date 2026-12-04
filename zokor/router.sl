@@ -215,6 +215,12 @@ pub gc struct Router[S] {
     sockets: [WsRoute[S]],
     // The none every Ctx's and Served's `upgrade` starts as.
     no_socket: opt[Socket],
+    // Cached boolean flags for opt/slice-heavy fields so hot request paths
+    // can skip unpacking opts or checking empty containers on every call.
+    has_any_static: bool,
+    has_idem: bool,
+    has_gzip: bool,
+    has_security: bool,
     // Off (0) until `r.request_timeout(ns)` or REQUEST_TIMEOUT; see
     // Ctx.deadline.
     request_timeout_ns: int,
@@ -258,6 +264,10 @@ pub fn new_router[S](state: S) -> Router[S] {
         request_locals: none,
         sockets: [],
         no_socket: none,
+        has_any_static: false,
+        has_idem: false,
+        has_gzip: false,
+        has_security: true,
         request_timeout_ns: 0,
         no_cx: none
     };
@@ -369,6 +379,7 @@ impl Router[S] {
             no_map: none,
             ws: -1
         });
+        self.has_any_static = true;
         self.index_route(len(self.routes) - 1);
         return len(self.routes);
     }
@@ -479,6 +490,7 @@ impl Router[S] {
             no_map: none,
             ws: -1
         });
+        self.has_any_static = true;
         self.index_route(len(self.routes) - 1);
         return len(self.routes);
     }
@@ -616,6 +628,7 @@ impl Router[S] {
     // caller.
     pub fn idempotency(self: Router[S], store: Idempotency) -> int {
         self.idem = some(store);
+        self.has_idem = true;
         return 0;
     }
 
@@ -623,6 +636,7 @@ impl Router[S] {
     // compression.sl). Static routes are sent as rendered.
     pub fn compress(self: Router[S], z: Compression) -> int {
         self.gzip = some(z);
+        self.has_gzip = true;
         return 0;
     }
 
@@ -642,6 +656,7 @@ impl Router[S] {
             return -1;
         }
         self.security = security_compile(h);
+        self.has_security = len(self.security.lines) > 0;
         for rt in self.routes {
             if rt.has_static {
                 let ka = static_render_with(rt.static_status, rt.static_ctype,
@@ -1071,9 +1086,15 @@ impl Router[S] {
             return self.serve_id_core(req, request_id, client_ip);
         }
         // Query strings never route: strip once, compare the rest.
-        // strip_query returns the SAME str when there is no "?" --
-        // one scan, no allocation on the common path.
-        let p = path.strip_query(req.path);
+        // Guard with find("?") first so query-free paths skip strip_query.
+        let p = req.path;
+        if strings.find(p, "?") >= 0 {
+            p = path.strip_query(p);
+        }
+        let dl = 0;
+        if self.request_timeout_ns > 0 {
+            dl = (time.mono() as int) + self.request_timeout_ns;
+        }
         let path_seen = false;
         let i = 0;
         while i < len(self.routes) {
@@ -1110,7 +1131,7 @@ impl Router[S] {
                     locals: self.request_locals,
                     errors: self.errors,
                     upgrade: self.no_socket,
-                    deadline_ns: self.request_deadline(),
+                    deadline_ns: dl,
                     cx: self.no_cx
                 };
                 let resp = self.run(c, r);
@@ -1163,7 +1184,7 @@ impl Router[S] {
                     locals: self.request_locals,
                     errors: self.errors,
                     upgrade: self.no_socket,
-                    deadline_ns: self.request_deadline(),
+                    deadline_ns: dl,
                     cx: self.no_cx
                 };
                 let resp = self.run(c, r);
@@ -1402,6 +1423,27 @@ impl Router[S] {
     // `after`s still run, so a logging or header hook cannot be skipped
     // by a short circuit.
     fn run(self: Router[S], c: Ctx[S], r: Route[S]) -> http.Response {
+        if self.sanitize == SanitizeMode.OFF && len(self.befores) == 0 &&
+           len(r.befores) == 0 && r.ws < 0 && !self.has_idem &&
+           len(r.afters) == 0 && len(self.afters) == 0 && !self.auto_etag &&
+           !self.has_gzip && !self.cors.on {
+            let h = r.handler;
+            let out = h(c);
+            if len(c.request_id) > 0 &&
+               (len(out.extra) == 0 || !http.has_resp_header(out, "x-request-id")) {
+                push(out.extra, "x-request-id: " + c.request_id);
+            }
+            if let lines = c.out {
+                out = http.with_headers(out, lines);
+            }
+            if self.has_security {
+                out = self.security.apply(out);
+            }
+            if let k = c.cx {
+                context.release(k);
+            }
+            return out;
+        }
         let resp = self.run_hooks(c, r);
         // The request is over: anything still waiting under its context
         // (a task the handler started, a watched fd) is cancelled with it.

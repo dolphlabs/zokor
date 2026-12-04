@@ -520,3 +520,51 @@ fn test_message_json_is_byte_identical_to_the_hand_built_form() {
         }
     }
 }
+
+fn test_snake_keys_is_identity_flat_fastpath_edge_cases() {
+    // True cases on flat scalar objects (0..4 keys)
+    let ok_cases = [
+        "{}",
+        " { } ",
+        "{\"a\":1}",
+        "{\"message\":\"hi\"}",
+        "{\"a\":1,\"b\":true,\"c\":null,\"d\":-3.5e+2}",
+        " { \"x_1\" : \"line\\nbreak\" , \"y_2\" : false } ",
+        "{\"k1\":\"a\",\"k2\":\"b\",\"k3\":\"c\",\"k4\":\"d\",\"k5\":\"e\"}",
+        "{\"a\":{\"b\":1},\"c\":[1,2]}"
+    ];
+    for s in ok_cases {
+        if !snake_keys_is_identity(to_bytes(s)) {
+            panic("expected snake_keys_is_identity true for " + s);
+        }
+        if dto_text(to_bytes(s)) != s {
+            panic("expected dto_text identity for " + s);
+        }
+    }
+    // False cases across every guard in the flat fast path
+    let bad_cases = [
+        "{\"aA\":1}",
+        "{\"a\":1,\"bB\":2}",
+        "{\"k_u\":\"\\u0041\"}",
+        "{\"a\\n\":1}",
+        "{\"a\":1,\"a\":2}",
+        "{\"a\":1,\"b\":2,\"a\":3}",
+        "{\"a\":1,\"b\":2,\"c\":3,\"a\":4}",
+        "{\"a\":1,\"b\":2,\"c\":3,\"b\":4}",
+        "{\"a\":1,\"b\":2,\"c\":3,\"d\":4,\"a\":5}",
+        "{\"a\":1,}",
+        "{\"a\":1} trailing",
+        "{",
+        "{\"a\":",
+        "{\"a\":tru}",
+        "{\"a\":fals}"
+    ];
+    for s in bad_cases {
+        if snake_keys_is_identity(to_bytes(s)) {
+            panic("expected snake_keys_is_identity false for " + s);
+        }
+        if decode_outcome(dto_text(to_bytes(s))) != decode_outcome(snake_keys(s)) {
+            panic("dto_text mismatch vs snake_keys for " + s);
+        }
+    }
+}

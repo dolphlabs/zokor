@@ -124,6 +124,9 @@ gc struct MessageOut {
 }
 
 fn has_short_bf_escape(enc: str) -> bool {
+    if strings.find(enc, "\\") < 0 {
+        return false;
+    }
     return strings.contains(enc, "\\b") || strings.contains(enc, "\\f");
 }
 
@@ -1081,6 +1084,110 @@ fn dto_text(body: bytes) -> str {
 fn snake_keys_is_identity(b: bytes) -> bool {
     let n = len(b);
     let i = 0;
+    // Fast path for flat scalar objects with up to 4 keys (common API
+    // bodies like POST /echo): validates keys/values and checks duplicate
+    // keys in locals without allocating the fallback `ranges` list.
+    // Nested values (`{`/`[`) or >4 keys break out cleanly into the
+    // general state machine below.
+    while i < n && (b[i] == 32 || b[i] == 9 || b[i] == 10 || b[i] == 13) {
+        i = i + 1;
+    }
+    if i < n && b[i] == 123 && max_depth() >= 1 {
+        i = i + 1;
+        while i < n && (b[i] == 32 || b[i] == 9 || b[i] == 10 || b[i] == 13) {
+            i = i + 1;
+        }
+        if i >= n {
+            return false;
+        }
+        if b[i] == 125 {
+            i = i + 1;
+            while i < n && (b[i] == 32 || b[i] == 9 || b[i] == 10 || b[i] == 13) {
+                i = i + 1;
+            }
+            return i >= n;
+        }
+        let k0s = 0; let k0e = 0;
+        let k1s = 0; let k1e = 0;
+        let k2s = 0; let k2e = 0;
+        let nk = 0;
+        let flat_fallback = false;
+        while true {
+            if nk == 4 {
+                flat_fallback = true;
+                break;
+            }
+            if b[i] != 34 {
+                return false;
+            }
+            let je = identity_key_end(b, i);
+            if je < 0 {
+                return false;
+            }
+            let ks = i + 1;
+            let ke = je - 1;
+            if nk >= 1 && same_bytes(b, k0s, k0e, ks, ke) { return false; }
+            if nk >= 2 && same_bytes(b, k1s, k1e, ks, ke) { return false; }
+            if nk >= 3 && same_bytes(b, k2s, k2e, ks, ke) { return false; }
+            if nk == 0 { k0s = ks; k0e = ke; }
+            else if nk == 1 { k1s = ks; k1e = ke; }
+            else if nk == 2 { k2s = ks; k2e = ke; }
+            nk = nk + 1;
+            i = je;
+            while i < n && (b[i] == 32 || b[i] == 9 || b[i] == 10 || b[i] == 13) {
+                i = i + 1;
+            }
+            if i >= n || b[i] != 58 {
+                return false;
+            }
+            i = i + 1;
+            while i < n && (b[i] == 32 || b[i] == 9 || b[i] == 10 || b[i] == 13) {
+                i = i + 1;
+            }
+            if i >= n {
+                return false;
+            }
+            if b[i] == 123 || b[i] == 91 {
+                flat_fallback = true;
+                break;
+            }
+            let ve = identity_scalar_end(b, i);
+            if ve < 0 {
+                return false;
+            }
+            i = ve;
+            while i < n && (b[i] == 32 || b[i] == 9 || b[i] == 10 || b[i] == 13) {
+                i = i + 1;
+            }
+            if i >= n {
+                return false;
+            }
+            if b[i] == 44 {
+                i = i + 1;
+                while i < n && (b[i] == 32 || b[i] == 9 || b[i] == 10 || b[i] == 13) {
+                    i = i + 1;
+                }
+                if i >= n {
+                    return false;
+                }
+                continue;
+            }
+            if b[i] == 125 {
+                i = i + 1;
+                while i < n && (b[i] == 32 || b[i] == 9 || b[i] == 10 || b[i] == 13) {
+                    i = i + 1;
+                }
+                return i >= n;
+            }
+            return false;
+        }
+        if !flat_fallback {
+            return false;
+        }
+        i = 0;
+    } else {
+        i = 0;
+    }
     let depth = 0;
     // Bit d set: the container open at depth d (0 = outermost) is an
     // array. 64 bits, so deeper than 64 answers false (the full rewrite,
