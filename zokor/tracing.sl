@@ -166,6 +166,8 @@ fn trace_router[S](r: Router[S], ctx: TraceContext) -> Router[S] {
         no_lines: r.no_lines, observations: r.observations, tracer: r.no_tracer,
         no_tracer: r.no_tracer, spans: r.spans, request_locals: trace_locals(ctx),
         sockets: r.sockets, no_socket: r.no_socket,
+        has_any_static: r.has_any_static, has_idem: r.has_idem,
+        has_gzip: r.has_gzip, has_security: r.has_security,
         request_timeout_ns: r.request_timeout_ns, no_cx: r.no_cx };
 }
 

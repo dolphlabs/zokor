@@ -408,6 +408,21 @@ pub fn serve_conn[S](r: Router[S], c: link, sc: ServerConfig) {
     let ra = arena_new(sc.max_request_bytes);
     let sa = arena_new(response_bytes());
     let buf = ra.wire(sc.max_request_bytes);
+    let idle_to = sc.idle_timeout;
+    let header_to = sc.header_timeout;
+    let body_to = sc.body_timeout;
+    let write_to = sc.write_timeout;
+    let max_reqs = sc.max_requests_per_conn;
+    let want_rid = sc.request_ids;
+    let has_proxies = !sc.trusted_proxies.is_empty();
+    let any_static = r.has_any_static;
+    let has_obs = false;
+    if let _m = r.observations { has_obs = true; }
+    let has_tracer = false;
+    if let _t = r.tracer { has_tracer = true; }
+    let has_spans = false;
+    if let _s = r.spans { has_spans = true; }
+    let no_trace = empty_trace();
     let filled = 0;
     let served = 0;
     while true {
@@ -416,9 +431,9 @@ pub fn serve_conn[S](r: Router[S], c: link, sc: ServerConfig) {
         // still gets the full idle window before an eleventh, the
         // same as its first ever request did.
         let now = time.mono();
-        let rr = http.read_frame(&mut c, buf, filled, idle_deadline(sc, now),
-                                 header_deadline(sc, now),
-                                 body_deadline(sc, now));
+        let rr = http.read_frame(&mut c, buf, filled, until_of(now + idle_to),
+                                 until_of(now + header_to),
+                                 until_of(now + body_to));
         guard let wf = rr else let e = err_of(rr) {
             // A read error other than "too large" closes the
             // connection rather than answering: it means this server
@@ -444,17 +459,21 @@ pub fn serve_conn[S](r: Router[S], c: link, sc: ServerConfig) {
                 log_request(lg, "-", "", "-", st, time.mono(), 0, "", peer_ip, edge.trace_id);
             }
             if is_headers_too_large(e) {
-                if let m = r.observations { m.enter(); m.leave("OTHER", "", 431, (time.mono() - now) as int); }
+                if has_obs {
+                    if let m = r.observations { m.enter(); m.leave("OTHER", "", 431, (time.mono() - now) as int); }
+                }
                 let resp431 = r.security.apply(too_large_response(edge,
                     "Request Header Fields Too Large", "headers_too_large"));
                 let _w = http.write(&mut c, resp431, &mut sa,
-                                    write_deadline(sc));
+                                    until_of(time.mono() + write_to));
             } else if is_body_too_large(e) {
-                if let m = r.observations { m.enter(); m.leave("OTHER", "", 413, (time.mono() - now) as int); }
+                if has_obs {
+                    if let m = r.observations { m.enter(); m.leave("OTHER", "", 413, (time.mono() - now) as int); }
+                }
                 let resp413 = r.security.apply(too_large_response(edge,
                     "Content Too Large", "payload_too_large"));
                 let _w = http.write(&mut c, resp413, &mut sa,
-                                    write_deadline(sc));
+                                    until_of(time.mono() + write_to));
             }
             return;
         }
@@ -466,61 +485,71 @@ pub fn serve_conn[S](r: Router[S], c: link, sc: ServerConfig) {
             t0 = time.mono();
         }
         let measured = false;
-        if let m = r.observations {
-            if !metrics_scrape(wf.method, wf.path, m) {
-                m.enter();
-                measured = true;
-                if !logging { t0 = time.mono(); }
+        if has_obs {
+            if let m = r.observations {
+                if !metrics_scrape(wf.method, wf.path, m) {
+                    m.enter();
+                    measured = true;
+                    if !logging { t0 = time.mono(); }
+                }
             }
         }
-        let tctx = empty_trace();
-        if let driver = r.tracer {
-            let made = trace_context(driver, wf.headers);
-            guard let ctx = made else {
-                let failure = respond(r.errors, "internal", "");
-                if r.cors.on {
-                    let origins = header_list(wf.headers, "origin");
-                    let origin = "";
-                    if len(origins) > 0 { origin = origins[0]; }
-                    failure = r.cors.apply(failure, origin);
+        let tctx = no_trace;
+        if has_tracer {
+            if let driver = r.tracer {
+                let made = trace_context(driver, wf.headers);
+                guard let ctx = made else {
+                    let failure = respond(r.errors, "internal", "");
+                    if r.cors.on {
+                        let origins = header_list(wf.headers, "origin");
+                        let origin = "";
+                        if len(origins) > 0 { origin = origins[0]; }
+                        failure = r.cors.apply(failure, origin);
+                    }
+                    failure = closing(r.security.apply(failure));
+                    let _w = http.write(&mut c, failure, &mut sa, until_of(time.mono() + write_to));
+                    if has_obs {
+                        if let m = r.observations {
+                            if measured { m.leave(wf.method, r.metrics_pattern(wf.method, wf.path), 500, (time.mono() - t0) as int); }
+                        }
+                    }
+                    if logging { log_request(lg, wf.method, "", wf.path, 500, t0, len(failure.body), "", peer_ip, ""); }
+                    return;
                 }
-                failure = closing(r.security.apply(failure));
-                let _w = http.write(&mut c, failure, &mut sa, write_deadline(sc));
-                if let m = r.observations {
-                    if measured { m.leave(wf.method, r.metrics_pattern(wf.method, wf.path), 500, (time.mono() - t0) as int); }
-                }
-                if logging { log_request(lg, wf.method, "", wf.path, 500, t0, len(failure.body), "", peer_ip, ""); }
-                return;
+                tctx = ctx;
             }
-            tctx = ctx;
         }
         // The request that HITS max_requests_per_conn is still
         // answered normally -- only the one after it would not be.
         // Folded into the same close the client's own request can
         // already ask for, so both paths below need exactly one
         // check, not two.
-        let must_close = wf.close || served >= sc.max_requests_per_conn;
-        let si = r.static_index(wf);
+        let must_close = wf.close || served >= max_reqs;
+        let si = -1;
+        if any_static && wf.method == "GET" {
+            si = r.static_index(wf);
+        }
         if si < 0 {
             // Not a static route: the handler runs here, isolated in
             // its own task -- see `dispatch`'s own doc comment. Its id
             // is made here, not in the router, so the 500 below carries
             // the same one if the handler panics.
             let rid = "";
-            if sc.request_ids {
+            if want_rid {
                 rid = request_id_with(wf.headers, ids);
             }
             let client = peer_ip;
-            if !sc.trusted_proxies.is_empty() {
+            if has_proxies {
                 client = client_ip_of(peer_ip, wf.headers, sc.trusted_proxies);
             }
             let scope = r;
-            if len(tctx.trace_id) > 0 { scope = trace_router(r, tctx); }
-            let span_at = r.span_start(tctx);
+            if has_tracer && len(tctx.trace_id) > 0 { scope = trace_router(r, tctx); }
+            let span_at = 0;
+            if has_spans && tctx.sampled { span_at = r.span_start(tctx); }
             let h = spawn dispatch(scope, wf, rid, client);
             let jr = join_wait(h);
             guard let routed = jr else let pe = err_of(jr) {
-                r.span_end(tctx, wf.method, "", 500, span_at);
+                if span_at != 0 { r.span_end(tctx, wf.method, "", 500, span_at); }
                 // The handler panicked. spawn/join_wait already
                 // isolated it -- this task, and the process, are
                 // both still fine -- but the client is still owed an
@@ -545,10 +574,12 @@ pub fn serve_conn[S](r: Router[S], c: link, sc: ServerConfig) {
                 }
                 resp500 = r.security.apply(resp500);
                 let _w5 = http.write(&mut c, resp500, &mut sa,
-                                     write_deadline(sc));
-                if let m = r.observations {
-                    if measured {
-                        m.leave(wf.method, r.metrics_pattern(wf.method, wf.path), 500, (time.mono() - t0) as int);
+                                     until_of(time.mono() + write_to));
+                if has_obs {
+                    if let m = r.observations {
+                        if measured {
+                            m.leave(wf.method, r.metrics_pattern(wf.method, wf.path), 500, (time.mono() - t0) as int);
+                        }
                     }
                 }
                 if logging {
@@ -561,19 +592,21 @@ pub fn serve_conn[S](r: Router[S], c: link, sc: ServerConfig) {
                 }
                 return;
             }
-            r.span_end(tctx, wf.method, routed.route, routed.resp.status as int, span_at);
+            if span_at != 0 { r.span_end(tctx, wf.method, routed.route, routed.resp.status as int, span_at); }
             if let sock = routed.upgrade {
                 if routed.resp.status == 101 && wf.method == "GET" {
                     // A WebSocket route accepted: the 101, then the
                     // connection is the socket's until it ends.
-                    let uw = http.write(&mut c, routed.resp, &mut sa, write_deadline(sc));
+                    let uw = http.write(&mut c, routed.resp, &mut sa, until_of(time.mono() + write_to));
                     if logging {
                         log_request(lg, wf.method, routed.route, wf.path, 101, t0, 0,
                                     rid, client, tctx.trace_id);
                     }
-                    if let m = r.observations {
-                        if measured {
-                            m.leave(wf.method, routed.route, 101, (time.mono() - t0) as int);
+                    if has_obs {
+                        if let m = r.observations {
+                            if measured {
+                                m.leave(wf.method, routed.route, 101, (time.mono() - t0) as int);
+                            }
                         }
                     }
                     guard let _u = uw else {
@@ -594,17 +627,19 @@ pub fn serve_conn[S](r: Router[S], c: link, sc: ServerConfig) {
             // write_head frames its length and sends none of it.
             let wr: result[int, fault] = ok(0);
             if wf.method == "HEAD" {
-                wr = http.write_head(&mut c, out, &mut sa, write_deadline(sc));
+                wr = http.write_head(&mut c, out, &mut sa, until_of(time.mono() + write_to));
             } else {
-                wr = http.write(&mut c, out, &mut sa, write_deadline(sc));
+                wr = http.write(&mut c, out, &mut sa, until_of(time.mono() + write_to));
             }
             if logging {
                 log_request(lg, wf.method, routed.route, wf.path,
                             out.status as int, t0, len(out.body), rid, client, tctx.trace_id);
             }
-            if let m = r.observations {
-                if measured {
-                    m.leave(wf.method, routed.route, out.status as int, (time.mono() - t0) as int);
+            if has_obs {
+                if let m = r.observations {
+                    if measured {
+                        m.leave(wf.method, routed.route, out.status as int, (time.mono() - t0) as int);
+                    }
                 }
             }
             guard let _n = wr else {
@@ -631,22 +666,26 @@ pub fn serve_conn[S](r: Router[S], c: link, sc: ServerConfig) {
             hit = r.routes[si].static_close_hit;
         }
         guard let resp = hit else {
-            if let m = r.observations {
-                if measured {
-                    m.leave(wf.method, r.routes[si].pattern, 500, (time.mono() - t0) as int);
+            if has_obs {
+                if let m = r.observations {
+                    if measured {
+                        m.leave(wf.method, r.routes[si].pattern, 500, (time.mono() - t0) as int);
+                    }
                 }
             }
             return;
         }
-        let sw = http.write_static(&mut c, resp, &mut sa, false, write_deadline(sc));
-        if let m = r.observations {
-            if measured {
-                m.leave(wf.method, r.routes[si].pattern, resp.status as int, (time.mono() - t0) as int);
+        let sw = http.write_static(&mut c, resp, &mut sa, false, until_of(time.mono() + write_to));
+        if has_obs {
+            if let m = r.observations {
+                if measured {
+                    m.leave(wf.method, r.routes[si].pattern, resp.status as int, (time.mono() - t0) as int);
+                }
             }
         }
         if logging {
             let sclient = peer_ip;
-            if !sc.trusted_proxies.is_empty() {
+            if has_proxies {
                 sclient = client_ip_of(peer_ip, wf.headers, sc.trusted_proxies);
             }
             log_request(lg, wf.method, r.routes[si].pattern, wf.path,

@@ -1737,7 +1737,7 @@
           "description": ""
         },
         {
-          "signature": "gc struct Router[S] { routes: [Route[S]], befores: [fn(Ctx[S]) -> opt[http.Response]], afters: [fn(Ctx[S], http.Response) -> http.Response], state: S, errors: Registry, auto_options: bool, auto_head: bool, ready: Readiness[S], cors: Cors, security: Security, sanitize: SanitizeMode, auto_etag: bool, rindex: [RNode], static_paths: map[str]int, idem: opt[Idempotency], gzip: opt[Compression], mounts: [FileMount], no_lines: opt[[str]], observations: opt[Metrics], tracer: opt[Tracer], no_tracer: opt[Tracer], spans: opt[SpanExporter], request_locals: opt[map[str]str], sockets: [WsRoute[S]], no_socket: opt[Socket], request_timeout_ns: int, no_cx: opt[context.Context] }",
+          "signature": "gc struct Router[S] { routes: [Route[S]], befores: [fn(Ctx[S]) -> opt[http.Response]], afters: [fn(Ctx[S], http.Response) -> http.Response], state: S, errors: Registry, auto_options: bool, auto_head: bool, ready: Readiness[S], cors: Cors, security: Security, sanitize: SanitizeMode, auto_etag: bool, rindex: [RNode], static_paths: map[str]int, idem: opt[Idempotency], gzip: opt[Compression], mounts: [FileMount], no_lines: opt[[str]], observations: opt[Metrics], tracer: opt[Tracer], no_tracer: opt[Tracer], spans: opt[SpanExporter], request_locals: opt[map[str]str], sockets: [WsRoute[S]], no_socket: opt[Socket], has_any_static: bool, has_idem: bool, has_gzip: bool, has_security: bool, request_timeout_ns: int, no_cx: opt[context.Context] }",
           "description": "A `before` runs ahead of the handler and may end the request by returning a response; `none` carries on."
         },
         {

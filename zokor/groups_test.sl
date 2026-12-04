@@ -31,6 +31,10 @@ fn g_router() -> Router[GState] {
         request_locals: none,
         sockets: [],
         no_socket: none,
+        has_any_static: false,
+        has_idem: false,
+        has_gzip: false,
+        has_security: true,
         request_timeout_ns: 0,
         no_cx: none
     };
