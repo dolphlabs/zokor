@@ -1236,13 +1236,12 @@ r.request_timeout(zokor.request_timeout_from(cfg));   // REQUEST_TIMEOUT
 spawn zokor.listen_and_serve_with(r, port, sc);
 ```
 
-Every dynamic request is answered under a **request id**: the client's own
+With `REQUEST_IDS=true` (or `request_ids: true`; off by default) every dynamic request is answered under a **request id**: the client's own
 `X-Request-Id` when it is 1-64 characters of `[A-Za-z0-9._-]` (so a
 proxy's id threads through your logs), a fresh `req_<32 hex>` otherwise.
 It comes back as `X-Request-Id` and in every error envelope, the 500 after
 a panicking handler included, and handlers read it as `c.request_id`.
-Static routes are fixed bytes and carry none. `REQUEST_IDS=false` (or
-`request_ids: false`) turns it off.
+Static routes are fixed bytes and carry none.
 
 `c.client_ip` is **who the request came from**. By default that is the
 socket's peer, whatever headers the client sent. Behind a load balancer or
@@ -1384,7 +1383,7 @@ is one JSON object, which is what a log shipper wants:
 |---|---|---|
 | `LOG_FORMAT` | `pretty`, `json` | pretty on a terminal, json otherwise |
 | `LOG_LEVEL` | `debug`, `log`, `warn`, `error`, `off` | `log` |
-| `LOG_REQUESTS` | `true`, `false` | `true` |
+| `LOG_REQUESTS` | `true`, `false` | `false` |
 | `NO_COLOR` | any value | colour on a terminal |
 
 Settings are read by `server_config_from(cfg)`; plain `listen_and_serve`
@@ -1408,8 +1407,8 @@ batches. If the queue is ever full, records are dropped and counted, and a
 `GET /users/:id` on a laptop with 32 connections went from about 62k to
 about 50k requests per second, with p99 rising from 1.6–3.0ms to
 1.9–3.3ms on the runs not hit by thermal throttling. That's 50k JSON
-lines a second written to a file. `LOG_REQUESTS=false` removes the cost
-and keeps the server's own lines.
+lines a second written to a file. Leaving `LOG_REQUESTS` at its default
+(`false`) avoids the cost and keeps the server's own lines.
 
 **Bring your own.** A `Logger` is a channel plus a level. To ship records
 somewhere else, make one with `channel_logger(ch, level, requests)`, put it
