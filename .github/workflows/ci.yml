@@ -45,11 +45,11 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Check out slang (dev)
+      - name: Check out slang (main)
         uses: actions/checkout@v4
         with:
           repository: dolphlabs/slang
-          ref: dev
+          ref: main
           path: .slang
 
       - name: Install build dependencies (Linux)
@@ -58,13 +58,13 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends \
             build-essential pkg-config libssl-dev libsqlite3-dev \
-            zlib1g-dev git curl
+            zlib1g-dev libzstd-dev libbrotli-dev liblz4-dev git curl
 
       # slangc finds Homebrew's keg-only OpenSSL itself, as slang's CI
       # relies on; sqlite3 and zlib ship with macOS.
       - name: Install build dependencies (macOS)
         if: runner.os == 'macOS'
-        run: brew install pkg-config openssl@3
+        run: brew install pkg-config openssl@3 zstd brotli lz4
 
       - name: Toolchain
         run: |
