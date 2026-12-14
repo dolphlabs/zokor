@@ -303,10 +303,11 @@ impl SpanExporter {
             headers[k] = v;
         }
         headers["content-type"] = "application/json";
+        let no_bs: opt[chan[bytes]] = none;
         let req = httpc.Request {
             method: "POST", url: self.url, headers: headers,
-            body: to_bytes(tracewire.export_json(self.service, batch)), max_redirects: 0,
-            ca_path: ""
+            body: to_bytes(tracewire.export_json(self.service, batch)), body_stream: no_bs,
+            content_length: -1, max_redirects: 0, ca_path: ""
         };
         let r = httpc.send(req, until_of(time.mono() + self.timeout));
         let good = false;

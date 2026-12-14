@@ -1044,6 +1044,147 @@ impl Router[S] {
         return self.serve_frame_core(f, request_id, client_ip);
     }
 
+    fn new_scratch_ctx(self: Router[S]) -> Ctx[S] {
+        let no_m: opt[map[str]str] = none;
+        return Ctx[S] {
+            state: self.state,
+            req: http.Request {
+                method: "",
+                path: "",
+                version: "HTTP/1.1",
+                raw_headers: b"",
+                body: b""
+            },
+            params: no_m,
+            param1_name: "",
+            param1_value: "",
+            route: "",
+            request_id: "",
+            client_ip: "",
+            out: self.no_lines,
+            locals: self.request_locals,
+            errors: self.errors,
+            upgrade: self.no_socket,
+            deadline_ns: 0,
+            cx: self.no_cx
+        };
+    }
+
+    fn serve_frame_with_ctx(self: Router[S], f: http.WireFrame,
+                            request_id: str, client_ip: str,
+                            c: Ctx[S]) -> Served {
+        if let driver = self.tracer {
+            let generated = trace_context(driver, f.headers);
+            guard let tc = generated else { return trace_failed(self, http.wire_request(f), request_id, client_ip); }
+            let scoped = trace_router(self, tc);
+            let start = self.span_start(tc);
+            let served = scoped.serve_frame_with_ctx(f, request_id, client_ip, c);
+            self.span_end(tc, f.method, served.route, served.resp.status as int, start);
+            return served;
+        }
+        let method = Method.GET;
+        if f.method == "GET" {
+            method = Method.GET;
+        } else if f.method == "POST" {
+            method = Method.POST;
+        } else if f.method == "HEAD" {
+            method = Method.HEAD;
+        } else {
+            let parsed = Method.from_str(f.method);
+            guard let m = parsed else {
+                return self.serve_id_core(http.wire_request(f), request_id, client_ip);
+            }
+            method = m;
+            if self.cors.on && method == Method.OPTIONS {
+                return self.serve_id_core(http.wire_request(f), request_id, client_ip);
+            }
+        }
+        let head_of_get = self.auto_head && method == Method.HEAD;
+        let req = http.wire_request(f);
+        if len(self.rindex) > 0 {
+            return self.serve_id_core(req, request_id, client_ip);
+        }
+        let p = req.path;
+        if strings.find(p, "?") >= 0 {
+            p = path.strip_query(p);
+        }
+        let dl = 0;
+        if self.request_timeout_ns > 0 {
+            dl = (time.mono() as int) + self.request_timeout_ns;
+        }
+        let i = 0;
+        while i < len(self.routes) {
+            let r = self.routes[i];
+            if r.fkind == 1 {
+                if p != r.fpath {
+                    i = i + 1;
+                    continue;
+                }
+                let m = r.method == method;
+                if !m && head_of_get && r.method == Method.GET {
+                    m = true;
+                }
+                if !m {
+                    i = i + 1;
+                    continue;
+                }
+                c.state = self.state;
+                c.req = req;
+                c.params = r.no_map;
+                c.param1_name = "";
+                c.param1_value = "";
+                c.route = r.pattern;
+                c.request_id = request_id;
+                c.client_ip = client_ip;
+                c.out = self.no_lines;
+                c.locals = self.request_locals;
+                c.errors = self.errors;
+                c.upgrade = self.no_socket;
+                c.deadline_ns = dl;
+                c.cx = self.no_cx;
+                let resp = self.run(c, r);
+                return Served { resp: resp, route: r.pattern, upgrade: c.upgrade };
+            }
+            if r.fkind == 2 {
+                if !strings.has_prefix(p, r.fpath) {
+                    i = i + 1;
+                    continue;
+                }
+                if len(p) <= len(r.fpath) {
+                    i = i + 1;
+                    continue;
+                }
+                let m = r.method == method;
+                if !m && head_of_get && r.method == Method.GET {
+                    m = true;
+                }
+                if !m {
+                    i = i + 1;
+                    continue;
+                }
+                let id = strings.slice(p, len(r.fpath), len(p));
+                c.state = self.state;
+                c.req = req;
+                c.params = r.no_map;
+                c.param1_name = r.names[len(r.names) - 1];
+                c.param1_value = id;
+                c.route = r.pattern;
+                c.request_id = request_id;
+                c.client_ip = client_ip;
+                c.out = self.no_lines;
+                c.locals = self.request_locals;
+                c.errors = self.errors;
+                c.upgrade = self.no_socket;
+                c.deadline_ns = dl;
+                c.cx = self.no_cx;
+                let resp = self.run(c, r);
+                return Served { resp: resp, route: r.pattern, upgrade: c.upgrade };
+            }
+            i = i + 1;
+        }
+        return self.serve_id_core(req, request_id, client_ip);
+    }
+
     fn serve_frame_core(self: Router[S], f: http.WireFrame,
                          request_id: str, client_ip: str) -> Served {
         if let driver = self.tracer {
@@ -1772,6 +1913,21 @@ fn earlier_deadline(deadline_ns: int, ns: int) -> int {
 }
 
 impl Ctx[S] {
+    fn clear_transient(self: Ctx[S], empty_req: http.Request,
+                       no_lines: opt[[str]],
+                       no_locals: opt[map[str]str],
+                       no_socket: opt[Socket],
+                       no_cx: opt[context.Context]) {
+        self.req = empty_req;
+        self.param1_name = "";
+        self.param1_value = "";
+        self.request_id = "";
+        self.out = no_lines;
+        self.locals = no_locals;
+        self.upgrade = no_socket;
+        self.cx = no_cx;
+    }
+
     // When this request must be done by, for every call that waits:
     //
     //     zokor.query_all[User](pool, sql, args, c.deadline())

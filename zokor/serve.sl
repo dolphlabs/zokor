@@ -349,6 +349,15 @@ fn trace_edge_registry[S](r: Router[S]) -> Registry {
 // writes one Connection header, from the last `connection` line, so
 // this overrides a handler's own keep-alive rather than adding a second.
 fn closing(r: http.Response) -> http.Response {
+    // Copy extra before appending because Security.apply shares its immutable
+    // prebuilt lines slice when a response had no prior extra headers.
+    let copy: [str] = [];
+    let i = 0;
+    while i < len(r.extra) {
+        push(copy, r.extra[i]);
+        i = i + 1;
+    }
+    r.extra = copy;
     return http.with_header(r, "connection", "close");
 }
 
@@ -359,8 +368,8 @@ fn closing(r: http.Response) -> http.Response {
 // the only reason this exists rather than serve_conn calling
 // `r.serve_frame(f, "")` directly.
 fn dispatch[S](r: Router[S], f: http.WireFrame, request_id: str,
-               client_ip: str) -> Served {
-    return r.serve_frame_core(f, request_id, client_ip);
+               client_ip: str, c: Ctx[S]) -> Served {
+    return r.serve_frame_with_ctx(f, request_id, client_ip, c);
 }
 
 // Whether this connection writes request records: decided once per
@@ -423,6 +432,8 @@ pub fn serve_conn[S](r: Router[S], c: link, sc: ServerConfig) {
     let has_spans = false;
     if let _s = r.spans { has_spans = true; }
     let no_trace = empty_trace();
+    let scratch_ctx = r.new_scratch_ctx();
+    let empty_req = scratch_ctx.req;
     let filled = 0;
     let served = 0;
     while true {
@@ -546,8 +557,9 @@ pub fn serve_conn[S](r: Router[S], c: link, sc: ServerConfig) {
             if has_tracer && len(tctx.trace_id) > 0 { scope = trace_router(r, tctx); }
             let span_at = 0;
             if has_spans && tctx.sampled { span_at = r.span_start(tctx); }
-            let h = spawn dispatch(scope, wf, rid, client);
+            let h = spawn dispatch(scope, wf, rid, client, scratch_ctx);
             let jr = join_wait(h);
+            scratch_ctx.clear_transient(empty_req, scope.no_lines, scope.request_locals, scope.no_socket, scope.no_cx);
             guard let routed = jr else let pe = err_of(jr) {
                 if span_at != 0 { r.span_end(tctx, wf.method, "", 500, span_at); }
                 // The handler panicked. spawn/join_wait already

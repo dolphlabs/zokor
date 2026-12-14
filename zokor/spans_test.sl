@@ -240,8 +240,10 @@ fn ot_downstream(got: chan[str]) -> str {
 
 fn ot_get(url: str) -> httpc.Request {
     let h: map[str]str = {};
-    return httpc.Request { method: "GET", url: url, headers: h, body: b"", max_redirects: 0,
-                           ca_path: "" };
+    let no_bs: opt[chan[bytes]] = none;
+    return httpc.Request { method: "GET", url: url, headers: h, body: b"",
+                           body_stream: no_bs, content_length: -1,
+                           max_redirects: 0, ca_path: "" };
 }
 
 // The point of traced_send: the next service's parent is a span we sent.
