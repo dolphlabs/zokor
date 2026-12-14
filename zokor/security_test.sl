@@ -132,3 +132,12 @@ fn test_security_from_config_reports_problems() {
     }
     panic("bad security settings were not reported");
 }
+
+fn test_closing_does_not_mutate_shared_security_lines() {
+    let r = se_router();
+    let resp1 = closing(se_get(r, "/ok"));
+    assert(resp_header(resp1, "connection") == "close");
+    let resp2 = se_get(r, "/ok");
+    assert(resp_header(resp2, "connection") == "",
+           "shared security lines must not carry connection: close to next response");
+}

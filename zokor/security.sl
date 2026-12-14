@@ -223,10 +223,10 @@ impl Security {
         let n = len(resp.extra);
         let i = 0;
         if n == 0 {
-            while i < len(self.lines) {
-                push(resp.extra, self.lines[i]);
-                i = i + 1;
-            }
+            // Share the prebuilt immutable lines slice directly (0 allocs).
+            // Any downstream code that appends to resp.extra (e.g. closing())
+            // copies first so self.lines is never mutated.
+            resp.extra = self.lines;
             return resp;
         }
         while i < len(self.lines) {

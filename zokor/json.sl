@@ -114,12 +114,12 @@ pub fn jarr() -> Json {
 // json.encode writes as \b and \f and http as \u0008 and \u000c. Output
 // holding \b or \f (or a backslash followed by b or f, which only costs
 // a detour) is rebuilt the old way.
-gc struct UserOut {
+struct UserOut {
     id: str,
     name: str,
 }
 
-gc struct MessageOut {
+struct MessageOut {
     message: str,
 }
 

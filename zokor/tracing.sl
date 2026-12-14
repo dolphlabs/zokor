@@ -135,7 +135,8 @@ fn traced_as(ctx: TraceContext, req: httpc.Request) -> result[httpc.Request, str
     headers["traceparent"] = parent;
     if len(state) > 0 { headers["tracestate"] = state; }
     return ok(httpc.Request { method: req.method, url: req.url, headers: headers,
-        body: req.body, max_redirects: req.max_redirects, ca_path: req.ca_path });
+        body: req.body, body_stream: req.body_stream, content_length: req.content_length,
+        max_redirects: req.max_redirects, ca_path: req.ca_path });
 }
 
 // Bind a registry by copying its startup references, never changing the
