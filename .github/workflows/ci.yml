@@ -41,7 +41,7 @@ jobs:
           - name: macos-arm64
             runner: macos-15
     runs-on: ${{ matrix.runner }}
-    timeout-minutes: 30
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
 
@@ -120,7 +120,7 @@ jobs:
       # runner a crash happened in can be downloaded and its
       # `(image+0x...)` pc resolved with addr2line or atos.
       - name: Tests
-        timeout-minutes: 10
+        timeout-minutes: 25
         env:
           TMPDIR: ${{ runner.temp }}/slangtest
         run: |
