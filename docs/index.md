@@ -2,7 +2,7 @@
 
 > A backend framework for slang.
 
-Zokor is a backend framework for Slang, with routing, sign-in, validation, Postgres, background jobs, WebSockets and metrics that work together.
+Routing, sign-in, validation, Postgres, background jobs and WebSockets for slang services, ready-made and already working together.
 
 ## Start here
 
