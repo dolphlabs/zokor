@@ -1,0 +1,30 @@
+<!doctype html>
+<!-- The social card. To make it again, open this page in Chrome at 1200 x 630
+     and save a screenshot as www/assets/zokor-card-1200x630.jpg. X prints the
+     page title over the bottom left corner, so nothing important goes there. -->
+<meta charset="utf-8">
+<style>
+@font-face{font-family:Bagel;src:url(../assets/fonts/bagel-fat-one.woff2)}
+@font-face{font-family:Figtree;src:url(../assets/fonts/figtree.woff2);font-weight:400 800}
+*{margin:0}
+body{position:relative;width:1200px;height:630px;overflow:hidden;color:#241A2E;background:linear-gradient(#A6E3F8,#E9FAFF 78%)}
+svg,img,.text{position:absolute}
+svg{overflow:visible}
+.sun{left:1010px;top:44px;width:120px;height:120px;border-radius:50%;position:absolute;background:#FFC83D;box-shadow:0 0 0 24px rgb(255 214 102/.35)}
+.text{left:64px;top:50px}
+.name{display:flex;align-items:center;gap:14px;font:400 58px/1 Bagel}
+.name span{margin:12px 0 0 10px;font:700 31px/1 Figtree}
+.name img{position:static;width:78px}
+h1{margin-top:34px;font:400 91px/.98 Bagel;letter-spacing:-.01em;white-space:nowrap}
+.zokor{left:738px;top:196px;width:440px}
+.ground{left:0;bottom:0;width:1200px;height:200px}
+</style>
+<span class="sun"></span>
+<svg style="left:880px;top:92px;width:190px" viewBox="0 0 200 80" fill="#fff"><path d="M30 78a28 28 0 0 1 4-55 40 40 0 0 1 74-8 32 32 0 0 1 50 18 24 24 0 0 1 10 45z"/></svg>
+<svg class="ground" viewBox="0 0 1200 200" preserveAspectRatio="none"><path fill="#A5DCC0" d="M0 74C190-20 420 10 640 92S1010 60 1200 0v200H0z"/></svg>
+<img class="zokor" src="zokor.svg" alt="">
+<svg class="ground" viewBox="0 0 1200 200" preserveAspectRatio="none"><path fill="#55C46B" d="M0 98c220-34 420 22 660 8s360-40 540 2v92H0z"/><path fill="#5B3A33" d="M0 134c220-30 420 20 660 8s360-36 540 2v56H0z"/></svg>
+<div class="text">
+  <div class="name"><img src="mark.svg" alt="">zokor<span>a backend framework for slang</span></div>
+  <h1>Skip the plumbing.<br>Dig into your<br>service.</h1>
+</div>

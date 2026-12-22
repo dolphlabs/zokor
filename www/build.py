@@ -41,19 +41,19 @@ REDIRECTS = {
 
 EXAMPLE_PAGES = [
     {"name": "hello", "path": "examples/hello.html", "title": "Hello service",
-     "seo_title": "Zokor Example: Hello HTTP Service",
+     "seo_title": "Hello, an example service | zokor",
      "description": (
          "Routes, settings, errors, request bodies and uploads in one file, with a "
          "small client that calls each of them."),
      "command": "make example", "files": ["examples/hello/main.sl"]},
     {"name": "chat", "path": "examples/chat.html", "title": "Chat service",
-     "seo_title": "Zokor Example: WebSocket and Socket.IO Chat",
+     "seo_title": "Chat with WebSockets and Socket.IO | zokor",
      "description": (
          "One chat room shared by WebSocket and Socket.IO clients, with names, "
          "joining, leaving and replies."),
      "command": "make example-chat", "files": ["examples/chat/main.sl"]},
     {"name": "ports", "path": "examples/ports.html", "title": "Ports and fakes",
-     "seo_title": "Zokor Example: Ports and Fakes",
+     "seo_title": "Ports and fakes, an example service | zokor",
      "description": (
          "A stock service that keeps its rules apart from its storage, so tests "
          "can swap the database for a fake."),
@@ -732,13 +732,15 @@ def render_home():
 
 
 # Browsers keep these for hours (the live host says so), and would otherwise
-# draw a new page with the last release's styles.
+# draw a new page with the last release's styles. X and others keep the social
+# card's picture for as long as its address stays the same.
 VERSIONED = re.compile(
-    r'((?:href|src)=")((?:\./|\.\./|/)*)([\w./-]+\.(?:css|js|svg|png))"')
+    r'((?:href|src)="|<meta [^>]*content="%s)((?:\./|\.\./|/)*)'
+    r'([\w./-]+\.(?:css|js|svg|png|jpg))"' % re.escape(SITE_URL))
 
 
 def add_versions(files):
-    """Put a hash of each style, script and icon in the links to it."""
+    """Put a hash of each style, script and picture in the links to it."""
     def versioned(match):
         content = files.get(match.group(3))
         if content is None:
@@ -760,10 +762,10 @@ def build_files():
     files, sitemap_paths, search, twins, index = {}, [], [], [], []
 
     home_description = (
-        "Zokor is a backend framework for Slang, with routing, sign-in, validation, "
-        "Postgres, background jobs, WebSockets and metrics that work together.")
+        "Routing, sign-in, validation, Postgres, background jobs and WebSockets for slang "
+        "services, ready-made and already working together.")
     files["index.html"] = shell(
-        title="Zokor: Backend Framework for Slang", description=home_description,
+        title="zokor: the backend framework for slang", description=home_description,
         path="index.html", main=render_home(), body_class="home",
         scripts=("app.js", "home.js"),
         extra_head='<link rel="stylesheet" href="./home.css">\n',
@@ -805,7 +807,7 @@ def build_files():
         pager = '<nav class="pager" aria-label="Previous and next page">%s</nav>' % "".join(links)
         md_path = "guide/%s.md" % page["slug"]
         files[page["path"]] = shell(
-            title="%s | Zokor Docs" % page["title"], description=page["description"],
+            title="%s | zokor docs" % page["title"], description=page["description"],
             path=page["path"], body_class="docs-page", main=docs_main(
                 sidebar=render_sidebar(groups, pages, page["path"], root), side_label="Documentation",
                 kicker=group, title=page["title"], description=page["description"], body=body,
@@ -823,7 +825,7 @@ def build_files():
         '<li><a href="#%s">%s</a></li>' % (module["id"], html.escape(module["file"].removesuffix(".sl")))
         for module in modules)
     files["api/index.html"] = shell(
-        title="Zokor API Reference", description=summary, path="api/index.html",
+        title="API reference | zokor", description=summary, path="api/index.html",
         body_class="docs-page api-page", main=docs_main(
             sidebar=api_side, side_label="API source files", kicker="Reference",
             title="API reference", description=summary, body=api_body, toc=[], root="../",
@@ -847,7 +849,7 @@ def build_files():
                                              html.escape(example["description"]), example["command"])
                     for example in EXAMPLE_PAGES)
     files["examples/index.html"] = shell(
-        title="Zokor Examples", description=summary, path="examples/index.html",
+        title="Example services | zokor", description=summary, path="examples/index.html",
         body_class="docs-page", main=docs_main(
             sidebar=example_side("examples/index.html"), side_label="Examples", kicker="Examples",
             title="Examples", description=summary, body='<div class="cards">%s</div>' % cards,
@@ -876,7 +878,7 @@ def build_files():
     search.extend(api_search)
 
     files["404.html"] = shell(
-        title="Page not found | Zokor", root="/", index=False, path="404.html",
+        title="Page not found | zokor", root="/", index=False, path="404.html",
         description="There is no page at this address. Search the documentation or start again from the beginning.",
         body_class="lost", main=theme("404.html").replace("{{art}}", decorative(art("zokor-lost"))))
 

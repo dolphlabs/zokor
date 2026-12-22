@@ -58,9 +58,14 @@ class SearchMetadataTests(unittest.TestCase):
                           title.group(1), source, path)
             self.assertIn('<meta name="twitter:title" content="%s">' %
                           title.group(1), source, path)
-            self.assertIn(
-                '<meta property="og:image" content="https://zokor.dolphlabs.com/'
-                'assets/zokor-card-1200x630.jpg">', source, path)
+            # The version makes X and others fetch a card that changed.
+            card = self.files["assets/zokor-card-1200x630.jpg"]
+            address = ("https://zokor.dolphlabs.com/assets/"
+                       "zokor-card-1200x630.jpg?v=" +
+                       hashlib.sha256(card).hexdigest()[:10])
+            for tag in ('property="og:image"', 'name="twitter:image"'):
+                self.assertIn('<meta %s content="%s">' % (tag, address),
+                              source, path)
 
         self.assertEqual(len(titles), len(set(titles)))
         self.assertEqual(len(descriptions), len(set(descriptions)))
