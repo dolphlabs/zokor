@@ -17,12 +17,11 @@ Conduct](CODE_OF_CONDUCT.md). To report a security problem, read
 
 ## Build and test
 
-zokor is a slang package, so you need `slangc`. zokor tracks slang's `dev`
+zokor is a slang package, so you need `slangc`. zokor tracks slang's `main`
 branch (see *Requirements* in the README for what a release must contain):
 
 ```sh
 git clone https://github.com/dolphlabs/slang && cd slang
-git switch dev
 sudo make install        # or PREFIX=~/.local
 ```
 
@@ -91,4 +90,4 @@ dispatch it on a branch with `gh workflow run ci.yml --ref <branch>`.
   conversation: what changed and why, the evidence (what failed before, what
   passes now), where you ran the suite, and anything you did not do.
 - A change that needs something new in slang is made and merged in slang
-  first (`[slang]` in `todo.md`); zokor's CI builds slang from `dev`.
+  first (`[slang]` in `todo.md`); zokor's CI builds slang from `main`.

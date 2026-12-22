@@ -1,5 +1,5 @@
 # CI: zokor's suite, both examples, every program in the agent guide, and
-# the API reference's freshness, all against slangc built from slang `dev`.
+# the API reference's freshness, all against slangc built from slang `main`.
 #
 # The guide (docs/llms-small.txt) is what an agent copies verbatim, so a
 # block in it that no longer compiles teaches every reader the wrong
@@ -7,7 +7,7 @@
 # and runs it against this checkout. README blocks are fragments of a
 # service (no imports, no main), not programs, so they are not extracted.
 #
-# slang `dev`, not a release: zokor tracks the compiler it is developed
+# slang `main`, not a release: zokor tracks the compiler it is developed
 # against, and a break here is something to report upstream early.
 #
 # Every platform slang's own CI covers: Linux x86_64, Linux arm64 and
@@ -29,10 +29,18 @@ permissions:
 
 jobs:
   check:
-    name: check (${{ matrix.name }})
+    name: ${{ matrix.part }} (${{ matrix.name }})
     strategy:
       fail-fast: false        # one platform failing must not hide the others
+      # Each platform's checks run as three jobs side by side. An optimized
+      # build of a zokor program takes 80-100 s on the Linux runners (18 s on
+      # an M1), and one after another the builds outran every step's limit.
+      #   tests   the package tests
+      #   cli     the examples, the CLI and the projects it generates
+      #   guide   the agent guide's programs and the API reference
       matrix:
+        name: [linux-x86_64, linux-arm64, macos-arm64]
+        part: [tests, cli, guide]
         include:
           - name: linux-x86_64
             runner: ubuntu-24.04
@@ -79,7 +87,7 @@ jobs:
           make -C .slang slangc CC="cc -Wno-error=incompatible-pointer-types"
           echo "SLANGC=$GITHUB_WORKSPACE/.slang/slangc" >> "$GITHUB_ENV"
           .slang/slangc --version || true
-          git -C .slang log -1 --format='slang dev at %h %s'
+          git -C .slang log -1 --format='slang main at %h %s'
 
       # zokor pins dolphlabs/jwt (slang.project); fetch it into the cache
       # the lock names before anything compiles.
@@ -120,6 +128,7 @@ jobs:
       # runner a crash happened in can be downloaded and its
       # `(image+0x...)` pc resolved with addr2line or atos.
       - name: Tests
+        if: matrix.part == 'tests'
         timeout-minutes: 25
         env:
           TMPDIR: ${{ runner.temp }}/slangtest
@@ -128,14 +137,14 @@ jobs:
           make test SLANGC="$SLANGC" TESTFLAGS="-v --keep"
 
       - name: Save frame guards
-        if: always()
+        if: always() && matrix.part == 'tests'
         uses: actions/cache/save@v4
         with:
           path: ~/.cache/slang/frames
           key: frames-${{ matrix.name }}-${{ github.sha }}
 
       - name: Keep the test runners of a failed run
-        if: failure()
+        if: failure() && matrix.part == 'tests'
         uses: actions/upload-artifact@v4
         with:
           name: test-runners-${{ matrix.name }}
@@ -143,7 +152,8 @@ jobs:
           retention-days: 14
 
       - name: Examples
-        timeout-minutes: 5
+        if: matrix.part == 'cli'
+        timeout-minutes: 15
         run: |
           make example SLANGC="$SLANGC"
           make example-chat SLANGC="$SLANGC"
@@ -152,21 +162,25 @@ jobs:
       # The scaffold's --db pg project migrates a database of its own:
       # zokor_test already holds zokor's own migration history.
       - name: Scaffold database (Linux)
-        if: runner.os == 'Linux'
+        if: runner.os == 'Linux' && matrix.part == 'cli'
         run: |
           docker exec pg createdb -U postgres scaffold_test
           echo "SCAFFOLD_TEST_DATABASE_URL=postgres://postgres:zokor@127.0.0.1:5432/scaffold_test" >> "$GITHUB_ENV"
 
       - name: CLI builds and runs
-        timeout-minutes: 15
+        if: matrix.part == 'cli'
+        timeout-minutes: 40
         run: make cli-test SLANGC="$SLANGC"
 
       - name: cmd/zokor/templates.sl is up to date
+        if: matrix.part == 'cli'
         run: make templates-check
 
       - name: Guide programs compile and run
-        timeout-minutes: 10
+        if: matrix.part == 'guide'
+        timeout-minutes: 50
         run: make snippets SLANGC="$SLANGC"
 
       - name: docs/api.txt is up to date
+        if: matrix.part == 'guide'
         run: make api-check

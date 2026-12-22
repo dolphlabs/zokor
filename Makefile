@@ -11,7 +11,7 @@ test:
 	-$(SLANGC) test zokor --run test_ws_ $(TESTFLAGS)
 	-$(SLANGC) test zokor --run test_sio_ $(TESTFLAGS)
 	-$(SLANGC) test zokor --run tls $(TESTFLAGS)
-	-SLANG_GC_VERIFY_MINOR=1 SLANG_GC_NURSERY_KB=16 $(SLANGC) test zokor --run test_ws_ $(TESTFLAGS)
+	-SLANG_DEV=1 $(SLANGC) test zokor --asan --run test_ws_ $(TESTFLAGS)
 	$(SLANGC) test zokor $(TESTFLAGS)
 	$(SLANGC) test zokor/internal/path $(TESTFLAGS)
 	$(SLANGC) test zokor/internal/envfile $(TESTFLAGS)

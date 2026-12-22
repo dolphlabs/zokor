@@ -1866,12 +1866,8 @@ honest.
 
 ## Requirements
 
-slang 0.2.8 or later. zokor v0.2.1's whole suite (`make check`) passes on
-the 0.2.8 release. Older slang releases lack pieces zokor uses: the
-compiler-backed `pg.rows_as`, `link.tls_accept` for HTTPS, and `link.split`
-for served WebSocket and Socket.IO routes. On `dev`, after v0.2.1,
-`check_password`'s bcrypt and Django scrypt hashes need slang's `dev`
-branch (`crypto.bcrypt_verify` and `crypto.scrypt`) until its next release.
+slang 0.3.3 or later. Older slang releases do not compile zokor: it sets
+`httpc.Request`'s `body_stream` field, which 0.3.3 added.
 
 ## Starting a service
 
@@ -1934,9 +1930,8 @@ agent these rules in a few lines.
 ## The zokor command
 
 `zokor` is a separate tool,
-[zokor_cli](https://github.com/dolphlabs/zokor_cli). It needs slang 0.2.4
-or later, git and make; with slang 0.2.5 or later, watch mode uses slang's
-development builds, which rebuild several times faster.
+[zokor_cli](https://github.com/dolphlabs/zokor_cli). It needs slang 0.3.3
+or later, git and make.
 
 ```
 curl -fsSL https://raw.githubusercontent.com/dolphlabs/zokor_cli/main/install.sh | sh
@@ -2046,7 +2041,7 @@ make test
 
 `make check` runs the tests, all examples, the agent guide's snippets
 (`docs/llms-small.txt`, via `make snippets`), and the API and site
-freshness checks. CI runs the same against slangc built from slang `dev`.
+freshness checks. CI runs the same against slangc built from slang `main`.
 
 ## Dependencies: ports and fakes
 
