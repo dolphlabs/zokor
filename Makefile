@@ -1,17 +1,30 @@
 SLANGC ?= slangc
 TESTFLAGS ?=
 
-.PHONY: test example example-ports check snippets api api-check docs docs-check cli cli-test templates templates-check
+.PHONY: test test-focused test-packages example example-ports check snippets api api-check docs docs-check cli cli-test templates templates-check
 
 # Every package dir is listed explicitly: a new package without its own
 # line here is a package with no tests, and that fails review.
 # TESTFLAGS: CI passes `-v --keep`, so a crash names the last test that
 # passed and leaves the runner binary to resolve its pc against.
-test:
-	-$(SLANGC) test zokor --run test_ws_ $(TESTFLAGS)
-	-$(SLANGC) test zokor --run test_sio_ $(TESTFLAGS)
-	-$(SLANGC) test zokor --run tls $(TESTFLAGS)
-	-SLANG_GC_VERIFY_MINOR=1 SLANG_GC_NURSERY_KB=16 $(SLANGC) test zokor --run test_ws_ $(TESTFLAGS)
+test: test-focused test-packages
+
+# The WebSocket, Socket.IO and TLS tests on their own, then the WebSocket
+# tests under ASan. Each line builds the whole suite again (4-5 min on CI's
+# Linux runners), so CI runs these in a job beside the packages.
+#
+# ASan's options are the ones slang's tests/sanitize.sh uses: with its fake
+# stack on (GCC's default on Linux) the runtime cannot tell that a panic is
+# inside a protected call, and leaks are --mem-verify's to report.
+ASAN_ENV = ASAN_OPTIONS=detect_stack_use_after_return=0:detect_leaks=0
+
+test-focused:
+	$(SLANGC) test zokor --run test_ws_ $(TESTFLAGS)
+	$(SLANGC) test zokor --run test_sio_ $(TESTFLAGS)
+	$(SLANGC) test zokor --run tls $(TESTFLAGS)
+	$(ASAN_ENV) SLANG_DEV=1 $(SLANGC) test zokor --asan --run test_ws_ $(TESTFLAGS)
+
+test-packages:
 	$(SLANGC) test zokor $(TESTFLAGS)
 	$(SLANGC) test zokor/internal/path $(TESTFLAGS)
 	$(SLANGC) test zokor/internal/envfile $(TESTFLAGS)

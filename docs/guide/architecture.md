@@ -74,7 +74,7 @@ make test
 
 `make check` runs the tests, all examples, the agent guide's snippets
 (`docs/llms-small.txt`, via `make snippets`), and the API and site
-freshness checks. CI runs the same against slangc built from slang `dev`.
+freshness checks. CI runs the same against slangc built from slang `main`.
 
 ## Dependencies: ports and fakes
 
