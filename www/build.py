@@ -12,6 +12,7 @@ Usage: python3 www/build.py [--out docs] [--check]
 """
 
 import argparse
+import hashlib
 import html
 import json
 import re
@@ -730,6 +731,27 @@ def render_home():
         "{{RECORDED}}", data)
 
 
+# Browsers keep these for hours (the live host says so), and would otherwise
+# draw a new page with the last release's styles.
+VERSIONED = re.compile(
+    r'((?:href|src)=")((?:\./|\.\./|/)*)([\w./-]+\.(?:css|js|svg|png))"')
+
+
+def add_versions(files):
+    """Put a hash of each style, script and icon in the links to it."""
+    def versioned(match):
+        content = files.get(match.group(3))
+        if content is None:
+            return match.group(0)
+        if isinstance(content, str):
+            content = content.encode("utf-8")
+        return '%s%s%s?v=%s"' % (match.group(1), match.group(2), match.group(3),
+                                 hashlib.sha256(content).hexdigest()[:10])
+    for path in files:
+        if path.endswith(".html"):
+            files[path] = VERSIONED.sub(versioned, files[path])
+
+
 def build_files():
     groups = read_nav()
     pages = {slug: read_page(slug) for _, slugs in groups for slug in slugs}
@@ -916,6 +938,7 @@ def build_files():
   X-Content-Type-Options: nosniff
   Referrer-Policy: strict-origin-when-cross-origin
 """
+    add_versions(files)
     return files
 
 
