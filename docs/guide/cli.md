@@ -5,9 +5,8 @@
 ## The zokor command
 
 `zokor` is a separate tool,
-[zokor_cli](https://github.com/dolphlabs/zokor_cli). It needs slang 0.2.4
-or later, git and make; with slang 0.2.5 or later, watch mode uses slang's
-development builds, which rebuild several times faster.
+[zokor_cli](https://github.com/dolphlabs/zokor_cli). It needs slang 0.3.3
+or later, git and make.
 
 ```
 curl -fsSL https://raw.githubusercontent.com/dolphlabs/zokor_cli/main/install.sh | sh
