@@ -70,10 +70,15 @@ gc struct ConfigLoad { profile: str, directory: str, max_file_bytes: int }
 config_load() -> ConfigLoad
 config_from_values(values: map[str]str) -> Config
     Own a copy of supplied values, with no process-state reads: useful for fakes.
-default_env_path() -> str { return ".env"; } // Base .env, then .env.<profile>, then one environment snapshot. pub fn load_config() -> Config { return load_config_with(config_load()); } // Explicit dev/test/prod overrides ZOKOR_PROFILE for file selection. pub fn load_config_profile(profile: str) -> Config
+default_env_path() -> str
+load_config() -> Config
+    Base .env, then .env.<profile>, then one environment snapshot.
+load_config_profile(profile: str) -> Config
+    Explicit dev/test/prod overrides ZOKOR_PROFILE for file selection.
 load_config_with(options: ConfigLoad) -> Config
-load_config_from(path: str) -> Config { return load_config_file(path, config_load().max_file_bytes); } pub fn load_config_file(path: str, max_file_bytes: int) -> Config
+load_config_from(path: str) -> Config
     Load one explicit file, then apply the captured environment; no profile overlay.
+load_config_file(path: str, max_file_bytes: int) -> Config
 get(c: Config, key: str) -> opt[str]
 has_key(c: Config, key: str) -> bool
 str_or(c: Config, key: str, fallback: str) -> str
@@ -424,8 +429,9 @@ gc struct Mail { from: str, to: [str], cc: [str], bcc: [str], reply_to: [str], s
     One message.
 struct MailSent { message_id: str, recipients: int, reply: str }
 gc struct MailError { code: int, permanent: bool, detail: str, problems: [Problem] }
-max_recipients() -> int { return 100; } pub fn new_mail(to: str, subject: str, text: str) -> Mail
+max_recipients() -> int
     The most envelope recipients one mail may have: the number every server must accept (RFC 5321 4.5.3.1.8).
+new_mail(to: str, subject: str, text: str) -> Mail
 Mail.attach(filename: str, content_type: str, data: bytes) -> Mail
 Mail.header(name: str, value: str) -> Mail
 new_mailer(url: str, ca_file: str) -> result[Mailer, str]
@@ -1075,6 +1081,10 @@ struct TraceLogger { logger: Logger, trace_id: str, request_id: str }
     A request binding over a shared Logger, without changing its configuration.
 traced_logger(log: Logger, ctx: TraceContext) -> TraceLogger
     Bind application records to a validated trace id.
+TraceLogger.debug(context: str, message: str)
+TraceLogger.log(context: str, message: str)
+TraceLogger.warn(context: str, message: str)
+TraceLogger.error(context: str, message: str)
 
 ## upload.sl -- File uploads.
 gc struct UploadRules { limits: multipart.Limits, allowed_types: [str], allowed_extensions: [str], require_content_type: bool }

@@ -1,0 +1,123 @@
+<main id="main" tabindex="-1">
+<section class="sky">
+  <div class="heavens" aria-hidden="true">
+    <span class="orb"></span>
+    <svg class="stars" viewBox="0 0 1600 560" preserveAspectRatio="xMidYMin slice"><circle cx="945" cy="536" r="1.4" class="tw"/><circle cx="1222" cy="210" r="2.4"/><circle cx="398" cy="540" r="1.4"/><circle cx="205" cy="58" r="2.4"/><circle cx="1239" cy="421" r="2.4"/><circle cx="1296" cy="31" r="1.2"/><circle cx="1102" cy="80" r="1.4" class="tw"/><circle cx="1083" cy="255" r="2.4"/><circle cx="1331" cy="317" r="1.8"/><circle cx="1043" cy="20" r="1.4"/><circle cx="1469" cy="276" r="1.8"/><circle cx="80" cy="87" r="1.8"/><circle cx="1173" cy="126" r="2.4" class="tw"/><circle cx="1422" cy="16" r="1.4"/><circle cx="879" cy="90" r="1.8"/><circle cx="1402" cy="292" r="1.4"/><circle cx="1572" cy="136" r="1.8"/><circle cx="1233" cy="327" r="2.4"/><circle cx="548" cy="25" r="1.4" class="tw"/><circle cx="1270" cy="271" r="2.4"/><circle cx="1505" cy="210" r="1.2"/><circle cx="1426" cy="413" r="1.2"/><circle cx="99" cy="540" r="2.4"/><circle cx="1535" cy="417" r="1.2"/><circle cx="1241" cy="518" r="1.2" class="tw"/><circle cx="437" cy="32" r="2.4"/><circle cx="1107" cy="150" r="1.2"/><circle cx="1007" cy="84" r="2.4"/><circle cx="1516" cy="334" r="1.2"/><circle cx="1529" cy="61" r="1.4"/><circle cx="1193" cy="30" r="1.2" class="tw"/><circle cx="796" cy="28" r="2.4"/><circle cx="1038" cy="513" r="2.4"/><circle cx="1371" cy="468" r="2.4"/><circle cx="295" cy="524" r="1.8"/><circle cx="803" cy="521" r="1.4"/><circle cx="1486" cy="479" r="2.4" class="tw"/><circle cx="1188" cy="378" r="2.4"/><circle cx="652" cy="35" r="1.4"/><circle cx="308" cy="64" r="1.8"/><circle cx="1310" cy="393" r="2.4"/><circle cx="1566" cy="499" r="2.4"/><circle cx="1125" cy="528" r="1.8" class="tw"/><circle cx="733" cy="532" r="1.2"/><circle cx="1147" cy="447" r="1.4"/><circle cx="1111" cy="359" r="2.4"/></svg>
+    <svg class="cloud c1" viewBox="0 0 200 80"><path d="M30 78a28 28 0 0 1 4-55 40 40 0 0 1 74-8 32 32 0 0 1 50 18 24 24 0 0 1 10 45z"/></svg>
+    <svg class="cloud c2" viewBox="0 0 200 80"><path d="M30 78a28 28 0 0 1 4-55 40 40 0 0 1 74-8 32 32 0 0 1 50 18 24 24 0 0 1 10 45z"/></svg>
+    <svg class="cloud c3" viewBox="0 0 200 80"><path d="M30 78a28 28 0 0 1 4-55 40 40 0 0 1 74-8 32 32 0 0 1 50 18 24 24 0 0 1 10 45z"/></svg>
+    <svg class="hills h1" viewBox="0 0 1440 260" preserveAspectRatio="none"><path d="M0 150C220 40 380 60 600 130S1040 210 1440 60V260H0z"/></svg>
+    <svg class="hills h2" viewBox="0 0 1440 200" preserveAspectRatio="none"><path d="M0 60C260 150 480 140 760 80S1240 20 1440 110V200H0z"/></svg>
+  </div>
+  <div class="hello">
+    <h1><span>Skip the plumbing.</span> <span>Dig into your service.</span></h1>
+    <p>zokor is a backend framework for <a href="https://slang.dolphlabs.com" rel="noopener">slang</a>, a compiled language for servers. Routing, sign-in, validation, Postgres, background jobs and live connections come ready and already work together.</p>
+    <p class="hello-actions"><a class="toy" href="guide/first-service">Build your first service</a><a class="toy plain" href="guide/what-is-zokor">What is zokor?</a></p>
+  </div>
+  <div class="surface">
+    <button class="hero-zokor" id="hero-zokor" type="button" aria-label="Poke the zokor"><span class="hero-body">{{art:zokor}}</span></button>
+    <svg class="mound" viewBox="0 0 520 130" preserveAspectRatio="none" aria-hidden="true"><path class="mound-dirt" d="M0 130C50 122 74 52 128 22c22-12 40 6 66 14 44 13 96 13 138-2 24-8 40-26 62-12 52 32 66 98 126 108z"/></svg>
+    <svg class="grass" viewBox="0 0 1440 60" preserveAspectRatio="none" aria-hidden="true"><path d="M0 26C200 6 420 40 720 22s500-10 720 6V60H0z"/></svg>
+  </div>
+</section>
+
+<div class="earth" id="earth">
+  <svg class="tunnel" id="tunnel" aria-hidden="true"><path class="t-rim"/><path class="t-hole"/></svg>
+  <div class="digger" id="digger" aria-hidden="true">{{art:digger}}</div>
+
+  <section class="layer topsoil" id="code">
+    <div class="wrap left" data-dig="r">
+      <h2>This is a whole service</h2>
+      <p class="intro">Three parts. Pick one to see it in the code.</p>
+      <ol class="parts" id="parts">
+        <li><button type="button" data-lines="4-6" aria-pressed="false"><strong>Your state</strong><span>Whatever your handlers share: a greeting here, a database pool later.</span></button></li>
+        <li><button type="button" data-lines="8-10" aria-pressed="false"><strong>A handler</strong><span>One function. Everything it needs arrives in one argument, <code>c</code>.</span></button></li>
+        <li><button type="button" data-lines="12-14" aria-pressed="false"><strong>The router</strong><span>Connects a path to the handler, then serves until you stop it.</span></button></li>
+      </ol>
+      <figure class="code sample" id="sample"><figcaption class="code-head"><span>main.sl</span></figcaption><pre tabindex="0"><code>{{SAMPLE}}</code></pre></figure>
+    </div>
+  </section>
+
+  <section class="layer clay" id="request">
+    <svg class="edge" viewBox="0 0 1440 80" preserveAspectRatio="none" aria-hidden="true"><path d="M0 44C180 4 330 66 560 40s400-46 580-14 220 32 300 8V81H0z"/></svg>
+    <div class="wrap right" data-dig="l">
+      <h2>Follow a request down</h2>
+      <p class="intro">Send one and watch where it goes. These answers were recorded from a real zokor service.</p>
+      <div class="cases" role="group" aria-label="Choose a request to send">
+        <button class="toy" type="button" data-case="good" aria-pressed="false">A good order</button>
+        <button class="toy" type="button" data-case="no-token" aria-pressed="false">No token</button>
+        <button class="toy" type="button" data-case="bad-values" aria-pressed="false">Bad values</button>
+        <button class="toy" type="button" data-case="wrong-type" aria-pressed="false">Wrong type</button>
+        <button class="toy" type="button" data-case="no-route" aria-pressed="false">Mistyped URL</button>
+      </div>
+      <div class="pipe" id="pipe">
+        <span class="parcel" id="parcel" aria-hidden="true"></span>
+        <div class="stop" data-stop="router"><i aria-hidden="true"></i><strong>Router</strong><span>finds the route</span></div>
+        <div class="stop" data-stop="before"><i aria-hidden="true"></i><strong>Before</strong><span>checks the token</span></div>
+        <div class="stop" data-stop="handler"><i aria-hidden="true"></i><strong>Handler</strong><span>your code</span></div>
+        <div class="stop" data-stop="after"><i aria-hidden="true"></i><strong>After</strong><span>adds a header</span></div>
+      </div>
+      <div class="answer" id="answer" aria-live="polite">
+        <p class="answer-line"><code id="sent">{{SENT}}</code><b id="status">201</b></p>
+        <pre tabindex="0"><code id="answer-body">{{ANSWER}}</code></pre>
+        <p class="answer-why" id="why">Every stop ran, and the handler created the order.</p>
+      </div>
+      <details class="behind"><summary>Show the code behind it</summary>{{DEMO_CODE}}</details>
+      <p class="more"><a href="guide/errors">Every failure has this one shape</a></p>
+    </div>
+  </section>
+
+  <section class="layer slate" id="settings">
+    <svg class="edge" viewBox="0 0 1440 80" preserveAspectRatio="none" aria-hidden="true"><path d="M0 20C240 70 420 10 700 34s460 40 740-10V81H0z"/></svg>
+    <div class="wrap left" data-dig="r">
+      <h2>Find out before your users do</h2>
+      <p class="intro">Settings are checked once, when the service starts. Break a few and see what it says.</p>
+      <div class="env">
+        <fieldset class="env-file"><legend>.env</legend>
+          <label><input type="checkbox" data-env="PORT" checked><span class="switch" aria-hidden="true"></span><code>PORT=<b data-good="8080" data-bad="0">0</b></code></label>
+          <label><input type="checkbox" data-env="DATABASE_URL" checked><span class="switch" aria-hidden="true"></span><code>DATABASE_URL=<b data-good="postgres://…" data-bad="">&nbsp;</b></code></label>
+          <label><input type="checkbox" data-env="ALERT_FROM"><span class="switch" aria-hidden="true"></span><code>ALERT_FROM=<b data-good="ops@burrow.dev" data-bad="ops@">ops@burrow.dev</b></code></label>
+          <label><input type="checkbox" data-env="MODE"><span class="switch" aria-hidden="true"></span><code>MODE=<b data-good="prod" data-bad="staging">prod</b></code></label>
+          <p>Switch on to break it</p>
+        </fieldset>
+        <div class="code env-out"><div class="code-head"><span>Terminal</span></div><pre tabindex="0" aria-live="polite"><code id="env-out">{{REPORT}}</code></pre></div>
+      </div>
+      <p class="more"><a href="guide/configuration">How configuration works</a></p>
+    </div>
+  </section>
+
+  <section class="layer deep" id="rooms">
+    <svg class="edge" viewBox="0 0 1440 80" preserveAspectRatio="none" aria-hidden="true"><path d="M0 50C160 20 300 20 520 46s440 20 600-12 240-10 320 14V81H0z"/></svg>
+    <div class="wrap wide" data-dig="c">
+      <h2>The burrow comes furnished</h2>
+      <p class="intro">Each room stays off until you ask for it, and they all share the same settings, errors and log.</p>
+      <ul class="rooms">
+        <li><a href="guide/sessions">{{icon:signin}}<strong>Sign-in</strong><span>Sessions, passwords, Google, JWTs</span></a></li>
+        <li><a href="guide/postgres">{{icon:postgres}}<strong>Postgres</strong><span>Rows into structs, transactions</span></a></li>
+        <li><a href="guide/jobs">{{icon:jobs}}<strong>Jobs</strong><span>Schedules, retries, a durable queue</span></a></li>
+        <li><a href="guide/websockets">{{icon:live}}<strong>Live connections</strong><span>WebSockets and Socket.IO rooms</span></a></li>
+        <li><a href="guide/uploads">{{icon:uploads}}<strong>Uploads</strong><span>Limits, types, safe filenames</span></a></li>
+        <li><a href="guide/mail">{{icon:mail}}<strong>Mail</strong><span>SMTP that knows when to retry</span></a></li>
+        <li><a href="guide/rate-limits">{{icon:limits}}<strong>Rate limits</strong><span>Per client, across instances</span></a></li>
+        <li><a href="guide/idempotency">{{icon:retries}}<strong>Safe retries</strong><span>One order, however many attempts</span></a></li>
+        <li><a href="guide/health">{{icon:health}}<strong>Health checks</strong><span>Alive, and ready for traffic</span></a></li>
+        <li><a href="guide/metrics">{{icon:metrics}}<strong>Metrics</strong><span>Prometheus, with your own counters</span></a></li>
+        <li><a href="guide/tracing">{{icon:tracing}}<strong>Tracing</strong><span>One request across services</span></a></li>
+        <li><a href="guide/openapi">{{icon:openapi}}<strong>OpenAPI</strong><span>A document from your routes</span></a></li>
+      </ul>
+    </div>
+  </section>
+
+  <section class="layer bedrock" id="start">
+    <svg class="edge" viewBox="0 0 1440 80" preserveAspectRatio="none" aria-hidden="true"><path d="M0 60 120 28 260 56 430 18 600 52 780 24 960 58 1130 20 1290 50 1440 26V81H0z"/></svg>
+    <div class="wrap centre" data-dig="end">
+      <h2>You have reached the bottom</h2>
+      <p class="intro">Time to dig your own.</p>
+      <figure class="code start-code"><figcaption class="code-head"><span>Terminal</span>{{COPY}}</figcaption><pre tabindex="0"><code>{{START}}</code></pre></figure>
+      <p class="hello-actions"><a class="toy" href="guide/first-service">Build your first service</a><a class="toy plain" href="guide/install">Install slang first</a></p>
+      <div class="nest" id="nest" aria-hidden="true"><span class="zz">z</span><span class="zz">z</span><span class="zz">z</span>{{art:zokor-asleep}}</div>
+    </div>
+  </section>
+</div>
+<script type="application/json" id="recorded">{{RECORDED}}</script>
+</main>

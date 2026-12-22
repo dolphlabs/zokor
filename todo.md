@@ -368,6 +368,11 @@ to its generic response helper. No compiler change is included here.
   signatures and source examples into `docs/`, with Markdown twins, search,
   `llms.txt`, and `api.json`. `make docs-check` checks freshness in CI. The
   64 px, 256 px and 1200 x 630 assets are resized derivatives of the source.
+- [x] **The website, rewritten for newcomers.** Its pages are now their own
+  files (`www/content`), not slices of the README: what zokor is, a tutorial,
+  one page a topic, and every setting. New zokor, new look, demos that show
+  recorded answers, search by section. `www/check_content.sh` builds the
+  tutorial and the demo in CI. Not done: the pages exist in English only.
 - [x] A `slangc new`-style scaffold: `zokor new <name>` producing a service
   with the layout, config, one route and one test. Done: feature-first, one
   package per layer (`domain/ service/ store/ server/`) plus `platform/`

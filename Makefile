@@ -1,7 +1,7 @@
 SLANGC ?= slangc
 TESTFLAGS ?=
 
-.PHONY: test test-focused test-packages example example-ports check snippets api api-check docs docs-check cli cli-test templates templates-check
+.PHONY: test test-focused test-packages example example-ports check snippets demo api api-check docs docs-check cli cli-test templates templates-check
 
 # Every package dir is listed explicitly: a new package without its own
 # line here is a package with no tests, and that fails review.
@@ -72,9 +72,15 @@ example-chat:
 
 # docs/ is not a package (`slangc test` cannot run it), so its line here
 # is the guide's drift check: every ```slang block in llms-small.txt
-# must still compile and run.
+# must still compile and run. www/check_content.sh does the same for the
+# programs on the website.
 snippets:
 	SLANGC="$(SLANGC)" docs/check_snippets.sh
+	SLANGC="$(SLANGC)" www/check_content.sh
+
+# Records again the answers the homepage shows, from www/demo/main.sl.
+demo:
+	SLANGC="$(SLANGC)" www/check_content.sh --record
 
 # docs/api.txt is generated from the doc comments in zokor/*.sl; api-check
 # fails when someone changed a public symbol and did not regenerate it.

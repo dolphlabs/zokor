@@ -1,71 +1,73 @@
 <!doctype html>
-<html lang="en" data-theme="auto">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{{SEO_TITLE}}</title>
 <meta name="description" content="{{DESCRIPTION}}">
 <meta name="author" content="Dolphlabs">
+<meta name="theme-color" content="#FFB51F">
 <meta property="og:site_name" content="Zokor">
 <meta property="og:title" content="{{SEO_TITLE}}">
 <meta property="og:description" content="{{DESCRIPTION}}">
 <meta property="og:type" content="website">
 <meta property="og:url" content="{{CANONICAL_URL}}">
 <meta property="og:locale" content="en_US">
+<meta property="og:image" content="{{SITE_URL}}assets/zokor-card-1200x630.jpg">
+<meta property="og:image:alt" content="The zokor, a marigold burrowing animal with big claws, beside the words: zokor, a backend framework for slang">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="{{SEO_TITLE}}">
 <meta name="twitter:description" content="{{DESCRIPTION}}">
-<link rel="canonical" href="{{CANONICAL_URL}}">
-<link rel="alternate" type="text/markdown" href="{{MD_PATH}}" title="Markdown">
+<meta name="twitter:image" content="{{SITE_URL}}assets/zokor-card-1200x630.jpg">
 <link rel="alternate" type="text/plain" href="{{ROOT}}llms.txt" title="llms.txt">
-<link rel="stylesheet" href="{{ROOT}}style.css">
+<link rel="icon" type="image/svg+xml" href="{{ROOT}}assets/zokor.svg">
 <link rel="icon" type="image/png" sizes="64x64" href="{{ROOT}}assets/zokor-icon-64.png">
-{{EXTRA_HEAD}}
-</head>
-<body>
+<link rel="apple-touch-icon" href="{{ROOT}}assets/zokor-icon-180.png">
+<link rel="preload" href="{{ROOT}}assets/fonts/figtree.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="{{ROOT}}assets/fonts/bagel-fat-one.woff2" as="font" type="font/woff2" crossorigin>
+<script>try{var t=localStorage.getItem("zokor-theme");if(t==="dark"||t==="light")document.documentElement.dataset.theme=t}catch(e){}document.documentElement.classList.add("js")</script>
+<link rel="stylesheet" href="{{ROOT}}style.css">
+{{EXTRA_HEAD}}</head>
+<body class="{{BODY_CLASS}}" data-root="{{ROOT}}">
 <a class="skip" href="#main">Skip to content</a>
 <header class="topbar">
-  <a class="brand" href="{{ROOT}}">
-    <img src="{{ROOT}}assets/zokor-header-256.png" width="40" height="40" alt="">
-    <span>zokor</span>
-  </a>
-  <button id="navtoggle" class="navtoggle" type="button" aria-label="Toggle navigation"
-          aria-expanded="false" aria-controls="mainnav">
-    <span></span><span></span><span></span>
+  <button class="icon-button menu" id="menu" type="button" aria-label="Open the page list" aria-expanded="false" aria-controls="side">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h10"/></svg>
   </button>
-  <nav class="mainnav" id="mainnav" aria-label="Main navigation">{{NAV}}</nav>
+  <a class="brand" href="{{ROOT}}" aria-label="zokor, home">{{MARK}}<span>zokor</span></a>
+  <nav class="mainnav" aria-label="Main">{{NAV}}</nav>
   <div class="tools">
-    <label class="search-label" for="search">Search</label>
-    <input id="search" type="search" placeholder="Search docs…" autocomplete="off"
-           aria-label="Search documentation" aria-controls="results">
-    <button id="theme" type="button" aria-label="Toggle color theme">◐</button>
+    <button class="search-open" id="search-open" type="button">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></svg>
+      <span>Search</span><kbd>/</kbd>
+    </button>
+    <button class="icon-button" id="theme" type="button" aria-label="Switch between light and dark">
+      <svg class="sunmoon" viewBox="0 0 24 24" aria-hidden="true">
+        <mask id="moon-cut"><rect width="24" height="24" fill="#fff"/><circle class="moon-bite" cx="17" cy="8" r="6.5" fill="#000"/></mask>
+        <circle class="sun-disc" cx="12" cy="12" r="5" mask="url(#moon-cut)"/>
+        <g class="sun-rays"><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"/></g>
+      </svg>
+    </button>
+    <a class="icon-button" href="https://github.com/dolphlabs/zokor" rel="noopener" aria-label="zokor on GitHub">
+      <svg class="fill" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a10 10 0 0 0-3.16 19.49c.5.09.68-.22.68-.48v-1.7c-2.78.6-3.37-1.34-3.37-1.34-.45-1.16-1.11-1.47-1.11-1.47-.91-.62.07-.61.07-.61 1 .07 1.53 1.03 1.53 1.03.89 1.53 2.34 1.09 2.91.83.09-.65.35-1.09.63-1.34-2.22-.25-4.55-1.11-4.55-4.94 0-1.09.39-1.98 1.03-2.68-.1-.25-.45-1.27.1-2.65 0 0 .84-.27 2.75 1.02a9.56 9.56 0 0 1 5 0c1.91-1.29 2.75-1.02 2.75-1.02.55 1.38.2 2.4.1 2.65.64.7 1.03 1.59 1.03 2.68 0 3.84-2.34 4.68-4.57 4.93.36.31.68.92.68 1.85v2.75c0 .27.18.58.69.48A10 10 0 0 0 12 2Z"/></svg>
+    </a>
   </div>
 </header>
-<div id="navscrim" class="navscrim" hidden></div>
-<div id="results" class="results" role="listbox" aria-label="Search results" hidden></div>
-{{SUBNAV}}
-<main id="main">
-{{HERO}}
-<div class="page">
-  <article class="content">
-{{PAGE_HEAD}}
-{{BODY}}
-  </article>
-  <aside class="toc" aria-label="On this page">
-    <p class="toc-title">On this page</p>
-    <nav id="toc"></nav>
-  </aside>
-</div>
-</main>
+{{MAIN}}
 <footer class="foot">
-  <div class="foot-brand"><img src="{{ROOT}}assets/zokor-icon-64.png" width="32" height="32" alt="">
-    <span>zokor</span></div>
-  <p>Generated from <code>README.md</code>, <code>zokor/</code> and <code>examples/</code>.
-     Built and maintained by <a href="https://dolphlabs.com" rel="noopener">Dolphlabs</a>.</p>
-  <p class="foot-links"><a href="{{ROOT}}api/">API</a> ·
-     <a href="{{ROOT}}llms.txt">llms.txt</a> ·
-     <a href="https://github.com/dolphlabs/zokor" rel="noopener">GitHub</a></p>
+  <p><a class="brand" href="{{ROOT}}">zokor</a> is MIT-licensed and made by <a href="https://dolphlabs.com" rel="noopener">Dolphlabs</a>, for <a href="https://slang.dolphlabs.com" rel="noopener">slang</a>.</p>
+  <p class="foot-links"><a href="{{ROOT}}guide/what-is-zokor">Docs</a><a href="{{ROOT}}examples/">Examples</a><a href="{{ROOT}}api/">API</a><a href="{{ROOT}}llms.txt">llms.txt</a><a href="https://github.com/dolphlabs/zokor" rel="noopener">GitHub</a></p>
 </footer>
-<script src="{{ROOT}}app.js" defer></script>
+<dialog class="search" id="search" aria-label="Search the documentation">
+  <form method="dialog" role="search">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></svg>
+    <input id="search-input" type="text" role="combobox" aria-expanded="true" aria-controls="search-results" aria-autocomplete="list" placeholder="What do you want to do?" autocomplete="off" spellcheck="false" aria-label="Search">
+    <button type="submit" aria-label="Close search">esc</button>
+  </form>
+  <div id="search-results" role="listbox" aria-label="Results"></div>
+</dialog>
+{{SCRIPTS}}
 </body>
 </html>
