@@ -74,9 +74,10 @@ once produce failures that are not real.
   `todo.md`: tick what landed, with a line on what is not done.
 
 Changes that touch the serve loop, TLS, WebSockets or anything with tasks
-and channels should be run on Linux and macOS: continuous integration runs
-both on every pull request (Linux x86_64 and arm64, macOS arm64), or
-dispatch it on a branch with `gh workflow run ci.yml --ref <branch>`.
+and channels should be run on Linux and macOS. Continuous integration runs
+Linux x86_64 and arm64 on every pull request, or on a branch with
+`gh workflow run ci.yml --ref <branch>`; its macOS jobs are off for now, so
+run `make check` on a Mac if you have one.
 
 ## Workflow
 

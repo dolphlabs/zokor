@@ -10,8 +10,8 @@
 # slang `main`, not a release: zokor tracks the compiler it is developed
 # against, and a break here is something to report upstream early.
 #
-# Every platform slang's own CI covers: Linux x86_64, Linux arm64 and
-# macOS on Apple Silicon. slang's runtime has platform-specific code
+# Every platform slang's own CI covers: Linux x86_64 and Linux arm64 (macOS
+# on Apple Silicon is off for now, see the matrix). slang's runtime has platform-specific code
 # (assembly trampolines, kqueue vs epoll, GCC vs clang), so a server
 # framework that only ever ran on one of them would meet its first
 # arm64 or macOS bug in a user's hands.
@@ -39,15 +39,18 @@ jobs:
       #   cli     the examples, the CLI and the projects it generates
       #   guide   the agent guide's programs and the API reference
       matrix:
-        name: [linux-x86_64, linux-arm64, macos-arm64]
+        # macOS is off for now, as in slang's CI: GitHub's hosted macOS
+        # runners do not pick up every job (2026-12-22). To put it back, add
+        # macos-arm64 to this list and restore its entry below.
+        name: [linux-x86_64, linux-arm64]
         part: [tests, cli, guide]
         include:
           - name: linux-x86_64
             runner: ubuntu-24.04
           - name: linux-arm64
             runner: ubuntu-24.04-arm
-          - name: macos-arm64
-            runner: macos-15
+          # - name: macos-arm64
+          #   runner: macos-15
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 60
     steps:
