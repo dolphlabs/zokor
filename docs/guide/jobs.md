@@ -46,8 +46,7 @@ If a job returns `err` or crashes, it is retried after 1 second, then 2, then 4,
 Put the SQL from `zokor.jobs_schema()` in a [migration](migrations.md), then:
 
 ```slang
-let dr = jobs.durable(db);
-guard let _d = dr else let e = err_of(dr) { println(e); exit(1); }
+guard let _d = jobs.durable(db) else |e| { println(e); exit(1); }
 jobs.start();
 ```
 

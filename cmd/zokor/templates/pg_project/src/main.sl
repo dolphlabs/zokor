@@ -9,18 +9,15 @@ import "platform/db" as db;
 
 let cfg = zokor.load_config();
 let settings = config.settings_from(cfg);
-let checked = zokor.check(cfg);
-guard let _ok = checked else let e = err_of(checked) {
+guard let _ok = zokor.check(cfg) else |e| {
     println(e);
     exit(2);
 }
-let opened = db.open(cfg);
-guard let pool = opened else let e = err_of(opened) {
+guard let pool = db.open(cfg) else |e| {
     println("cannot open the database: " + e);
     exit(1);
 }
-let built = app.build(settings, pool);
-guard let state = built else let e = err_of(built) {
+guard let state = app.build(settings, pool) else |e| {
     println("cannot start: " + e);
     exit(1);
 }

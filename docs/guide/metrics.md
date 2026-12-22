@@ -3,8 +3,7 @@
 > Expose zokor request counts and response times to Prometheus, add your own counters and gauges, and keep the number of series under control.
 
 ```slang
-let mr = zokor.new_metrics(zokor.metrics_config());
-guard let metrics = mr else let e = err_of(mr) { println(e); exit(1); }
+guard let metrics = zokor.new_metrics(zokor.metrics_config()) else |e| { println(e); exit(1); }
 r.metrics(metrics);
 ```
 

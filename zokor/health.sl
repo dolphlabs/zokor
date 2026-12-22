@@ -15,11 +15,7 @@
 //     r.ready_check("db", db_ready);
 //
 //     fn db_ready(s: App) -> result[int, str] {
-//         let q = s.db.query("select 1");
-//         guard let _rows = q else let e = err_of(q) {
-//             return err(to_str(e));
-//         }
-//         return ok(0);
+//         return pg.pool_exec(s.db, "select 1", until_of(time.mono() + 800000000));
 //     }
 //
 // The router answers both paths itself, and only when no route claims

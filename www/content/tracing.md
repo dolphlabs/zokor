@@ -9,12 +9,10 @@ A trace shows where one request spent its time, even when it passed through seve
 ```slang
 let tc = zokor.trace_config();
 tc.sample_ratio = 0.1;                       // keep one new trace in ten
-let tr = zokor.new_tracer(tc);
-guard let tracer = tr else let e = err_of(tr) { println(e); exit(1); }
+guard let tracer = zokor.new_tracer(tc) else |e| { println(e); exit(1); }
 r.tracing(tracer);
 
-let er = zokor.span_exporter_from(cfg);
-guard let spans = er else let e = err_of(er) { println(e); exit(1); }
+guard let spans = zokor.span_exporter_from(cfg) else |e| { println(e); exit(1); }
 r.export_spans(spans);
 ```
 

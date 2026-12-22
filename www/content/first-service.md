@@ -75,7 +75,7 @@ gc struct NewTunnel {
 
 fn dig(c: zokor.Ctx[App]) -> http.Response {
     let r: result[NewTunnel, http.Response] = zokor.dto(c);
-    guard let body = r else let bad = err_of(r) {
+    guard let body = r else |bad| {
         return bad;
     }
 
@@ -154,8 +154,7 @@ import "tunnels";
 let cfg = zokor.load_config();
 let settings = config.settings_from(cfg);
 let token = zokor.require(cfg, "API_TOKEN");
-let checked = zokor.check(cfg);
-guard let _ok = checked else let e = err_of(checked) {
+guard let _ok = zokor.check(cfg) else |e| {
     println(e);
     exit(2);
 }

@@ -53,7 +53,7 @@ fn create_org(c: zokor.Ctx[App]) -> http.Response {
     // the wire is camelCase, the struct is snake_case: no tags needed,
     // and a decode failure is already the response to return
     let r: result[CreateOrg, http.Response] = zokor.dto(c);
-    guard let dto = r else let resp = err_of(r) {
+    guard let dto = r else |resp| {
         return resp;
     }
 
@@ -86,8 +86,7 @@ fn create_org(c: zokor.Ctx[App]) -> http.Response {
 // A shape nobody declared: a webhook whose fields belong to somebody
 // else. `json_body` walks it without a struct.
 fn webhook(c: zokor.Ctx[App]) -> http.Response {
-    let r = c.json_body();
-    guard let body = r else let e = err_of(r) {
+    guard let body = c.json_body() else |e| {
         return zokor.respond_with(c.errors, e.code, e.detail,
                                   c.request_id);
     }
@@ -111,8 +110,7 @@ fn asset(c: zokor.Ctx[App]) -> http.Response {
 fn upload_avatar(c: zokor.Ctx[App]) -> http.Response {
     let rules = zokor.with_max_file_bytes(
         zokor.uploads_allowing(["image/png", "image/jpeg"]), 1048576);
-    let r = c.upload(rules);
-    guard let form = r else let e = err_of(r) {
+    guard let form = c.upload(rules) else |e| {
         return zokor.respond_with(c.errors, e.code, e.detail,
                                   c.request_id);
     }
@@ -216,8 +214,7 @@ fn deadline() -> until {
 
 fn send(rq: httpc.Request) -> httpc.Response {
     let c = httpc.new_client();
-    let r2 = httpc.client_send(c, rq, deadline());
-    guard let resp = r2 else let e = err_of(r2) {
+    guard let resp = httpc.client_send(c, rq, deadline()) else |e| {
         println("request failed: " + e);
         exit(1);
     }

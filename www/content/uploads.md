@@ -11,8 +11,7 @@ fn upload_avatar(c: zokor.Ctx[App]) -> http.Response {
     let rules = zokor.with_max_file_bytes(
         zokor.uploads_allowing(["image/png", "image/jpeg"]), 1048576);
 
-    let r = c.upload(rules);
-    guard let form = r else let e = err_of(r) {
+    guard let form = c.upload(rules) else |e| {
         return zokor.respond_with(c.errors, e.code, e.detail, c.request_id);
     }
     guard let avatar = zokor.file(form, "avatar") else {

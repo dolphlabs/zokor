@@ -21,12 +21,9 @@ fn show_stock(c: zokor.Ctx[App]) -> http.Response {
 fn main() {
     let cfg = zokor.load_config();
     let count = zokor.int_or(cfg, "EXAMPLE_STOCK", 7);
-    let checked = zokor.check(cfg);
-    guard let _config = checked else let e = err_of(checked) { println(e); exit(1); }
-    let made = stock.new_stock("tenant_a", "pen", count);
-    guard let row = made else let e = err_of(made) { println(e); exit(1); }
-    let seeded = memory.new_store([row]);
-    guard let adapter = seeded else let e = err_of(seeded) { println(e); exit(1); }
+    guard let _config = zokor.check(cfg) else |e| { println(e); exit(1); }
+    guard let row = stock.new_stock("tenant_a", "pen", count) else |e| { println(e); exit(1); }
+    guard let adapter = memory.new_store([row]) else |e| { println(e); exit(1); }
     let service = inventory.new_service(memory.new_stock_port(adapter));
     let tokens = zokor.new_token_store(0);
     let issued = tokens.issue("tenant_a");

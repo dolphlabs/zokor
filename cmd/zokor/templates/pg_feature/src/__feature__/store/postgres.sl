@@ -25,7 +25,7 @@ fn pg_insert(p: Postgres, n: domain.__Entity__) -> result[bool, str] {
         "returning tenant_id, id, title, body",
         [pg.arg_text(n.tenant_id), pg.arg_text(n.id), pg.arg_text(n.title), pg.arg_text(n.body)],
         deadline(p));
-    guard let _rows = r else let e = err_of(r) {
+    guard let _rows = r else |e| {
         return err(e);
     }
     return ok(true);

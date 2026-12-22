@@ -378,8 +378,7 @@ fn panic_link() -> link {
 let args = proc.args();
 if len(args) > 1 && args[len(args) - 1] == "serve" {
     let r = chat_router(new_app());
-    let sr = zokor.listen_and_serve(r, 8080);
-    guard let _ok = sr else let e = err_of(sr) {
+    guard let _ok = zokor.listen_and_serve(r, 8080) else |e| {
         println(e);
         exit(1);
     }

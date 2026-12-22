@@ -69,7 +69,7 @@
 
 <span class="tok-keyword">fn</span> <span class="tok-function">create_org</span>(c: zokor.Ctx[App]) -&gt; http.Response {
     <span class="tok-keyword">let</span> r: <span class="tok-type">result</span>[CreateOrg, http.Response] = zokor.<span class="tok-function">dto</span>(c);
-    <span class="tok-keyword">guard</span> <span class="tok-keyword">let</span> org = r <span class="tok-keyword">else</span> <span class="tok-keyword">let</span> bad = <span class="tok-builtin">err_of</span>(r) { <span class="tok-keyword">return</span> bad; }
+    <span class="tok-keyword">guard</span> <span class="tok-keyword">let</span> org = r <span class="tok-keyword">else</span> |bad| { <span class="tok-keyword">return</span> bad; }
     <span class="tok-comment">// org.name, org.seats ...</span>
 }</code></pre></figure>
 <ul><li>A missing field is an error, never a silent zero. Use <code>opt</code> for a field that may be left out.</li><li>JSON&#x27;s <code>camelCase</code> keys fill <code>snake_case</code> fields. There are no tags to write.</li><li>When it fails, <code>bad</code> is the finished <code>422</code>, naming the field:</li></ul>
@@ -86,8 +86,7 @@
 }</code></pre></figure>
 <h2 id="both-at-once">Both at once<a class="anchor" href="#both-at-once" aria-label="Link to this section">#</a></h2>
 <p>The checker can also read directly from JSON, with common rules built in:</p>
-<figure class="code plain"><figcaption class="code-head"><span></span><button class="copy" type="button" aria-label="Copy code"><svg viewBox="0 0 20 20" aria-hidden="true"><path class="copy-sheet" d="M7 6.5h7.5a1 1 0 0 1 1 1V16a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V7.5a1 1 0 0 1 1-1ZM4 13V4a1 1 0 0 1 1-1h7"/><path class="copy-tick" d="m4.5 10.5 4 4 7.5-8.5"/></svg></button></figcaption><pre tabindex="0"><code class="language-slang"><span class="tok-keyword">let</span> jr = c.<span class="tok-function">json_body</span>();
-<span class="tok-keyword">guard</span> <span class="tok-keyword">let</span> body = jr <span class="tok-keyword">else</span> <span class="tok-keyword">let</span> e = <span class="tok-builtin">err_of</span>(jr) {
+<figure class="code plain"><figcaption class="code-head"><span></span><button class="copy" type="button" aria-label="Copy code"><svg viewBox="0 0 20 20" aria-hidden="true"><path class="copy-sheet" d="M7 6.5h7.5a1 1 0 0 1 1 1V16a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V7.5a1 1 0 0 1 1-1ZM4 13V4a1 1 0 0 1 1-1h7"/><path class="copy-tick" d="m4.5 10.5 4 4 7.5-8.5"/></svg></button></figcaption><pre tabindex="0"><code class="language-slang"><span class="tok-keyword">guard</span> <span class="tok-keyword">let</span> body = c.<span class="tok-function">json_body</span>() <span class="tok-keyword">else</span> |e| {
     <span class="tok-keyword">return</span> zokor.<span class="tok-function">respond_with</span>(c.errors, e.code, e.detail, c.request_id);
 }
 

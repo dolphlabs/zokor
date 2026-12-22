@@ -14,15 +14,13 @@ fn test_settings_are_read_once_and_checked() {
     let cfg = values(["PORT", "8080", "API_KEYS", "acme:0123456789abcdef0123456789abcdef"]);
     let s = settings_from(cfg);
     assert(s.port == 8080);
-    let ok_cfg = zokor.check(cfg);
-    guard let _ok = ok_cfg else let e = err_of(ok_cfg) { panic(e); }
+    guard let _ok = zokor.check(cfg) else |e| { panic(e); }
 }
 
 fn test_every_problem_is_reported_at_once() {
     let cfg = values(["PORT", "0", "MAX_CONNECTIONS", "lots"]);
     let _s = settings_from(cfg);
-    let r = zokor.check(cfg);
-    guard let _ok = r else let e = err_of(r) {
+    guard let _ok = zokor.check(cfg) else |e| {
         assert(strings_has(e, "PORT") && strings_has(e, "MAX_CONNECTIONS"), e);
         return;
     }

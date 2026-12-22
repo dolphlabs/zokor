@@ -11,8 +11,7 @@ fn login(c: zokor.Ctx[App]) -> http.Response {
 }
 
 fn callback(c: zokor.Ctx[App]) -> http.Response {
-    let r = zokor.oauth_finish(c, c.state.google);
-    guard let login = r else let e = err_of(r) {
+    guard let login = zokor.oauth_finish(c, c.state.google) else |e| {
         return zokor.text(401, "sign-in failed");      // e.code says why
     }
     // find or create the user by login.subject, then start a session
@@ -25,9 +24,8 @@ Build the provider once, at startup:
 
 ```slang
 let keys = zokor.cookie_keys_from(cfg);            // COOKIE_KEYS
-let gr = zokor.oauth_from_config(cfg, "google", keys,
-                                 until_of(time.mono() + 10000000000));
-guard let google = gr else let e = err_of(gr) { println(e); exit(1); }
+guard let google = zokor.oauth_from_config(cfg, "google", keys,
+    until_of(time.mono() + 10000000000)) else |e| { println(e); exit(1); }
 ```
 
 ## Settings

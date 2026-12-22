@@ -14,8 +14,7 @@ let dsn  = zokor.require_dsn(cfg, "DATABASE_URL");
 let from = zokor.require_email(cfg, "ALERT_FROM");
 let mode = zokor.require_one_of(cfg, "MODE", ["dev", "prod"]);
 
-let ready = zokor.check(cfg);
-guard let _ok = ready else let e = err_of(ready) {
+guard let _ok = zokor.check(cfg) else |e| {
     println(e);
     exit(1);
 }

@@ -429,8 +429,7 @@
 <span class="tok-keyword">let</span> args = proc.<span class="tok-function">args</span>();
 <span class="tok-keyword">if</span> <span class="tok-builtin">len</span>(args) &gt; <span class="tok-number">1</span> &amp;&amp; args[<span class="tok-builtin">len</span>(args) - <span class="tok-number">1</span>] == <span class="tok-string">&quot;serve&quot;</span> {
     <span class="tok-keyword">let</span> r = <span class="tok-function">chat_router</span>(<span class="tok-function">new_app</span>());
-    <span class="tok-keyword">let</span> sr = zokor.<span class="tok-function">listen_and_serve</span>(r, <span class="tok-number">8080</span>);
-    <span class="tok-keyword">guard</span> <span class="tok-keyword">let</span> _ok = sr <span class="tok-keyword">else</span> <span class="tok-keyword">let</span> e = <span class="tok-builtin">err_of</span>(sr) {
+    <span class="tok-keyword">guard</span> <span class="tok-keyword">let</span> _ok = zokor.<span class="tok-function">listen_and_serve</span>(r, <span class="tok-number">8080</span>) <span class="tok-keyword">else</span> |e| {
         <span class="tok-builtin">println</span>(e);
         <span class="tok-builtin">exit</span>(<span class="tok-number">1</span>);
     }

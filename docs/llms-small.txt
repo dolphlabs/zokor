@@ -47,7 +47,7 @@ gc struct CreateOrg {
 
 fn create_org(c: zokor.Ctx[App]) -> http.Response {
     let r: result[CreateOrg, http.Response] = zokor.dto(c);
-    guard let dto = r else let resp = err_of(r) {
+    guard let dto = r else |resp| {
         return resp;
     }
     let v = zokor.checker();
@@ -156,8 +156,7 @@ import "zokor";
 let cfg = zokor.load_config();
 let name = zokor.str_or(cfg, "ZOKOR_SNIPPET_NAME", "shop");
 let port = zokor.require_port(cfg, "PORT");
-let ready = zokor.check(cfg);
-guard let _ok = ready else let e = err_of(ready) {
+guard let _ok = zokor.check(cfg) else |e| {
     println("config: " + e);
     exit(1);
 }
@@ -189,7 +188,7 @@ gc struct Search {
 
 fn search(c: zokor.Ctx[App]) -> http.Response {
     let r: result[Search, http.Response] = zokor.query_as(c);
-    guard let q = r else let resp = err_of(r) {
+    guard let q = r else |resp| {
         return resp;
     }
     return zokor.ok_json(zokor.jobj().set_str("q", q.q).set_int("page", q.page).render());
@@ -282,7 +281,7 @@ gc struct App {
 
 fn me(c: zokor.Ctx[App]) -> http.Response {
     let r: result[Claims, http.Response] = zokor.bearer_claims(c, c.state.jwt);
-    guard let claims = r else let deny = err_of(r) {
+    guard let claims = r else |deny| {
         return deny;                 // 401, WWW-Authenticate: Bearer error="invalid_token"
     }
     return zokor.text(200, claims.sub);
@@ -330,8 +329,7 @@ gc struct App {
 
 fn login(c: zokor.Ctx[App]) -> http.Response {
     let resp = zokor.text(200, "hi " + c.cookie("theme"));
-    let r = zokor.signed_cookie("uid", "42", c.state.keys);
-    guard let ck = r else let e = err_of(r) {
+    guard let ck = zokor.signed_cookie("uid", "42", c.state.keys) else |e| {
         return zokor.respond(c.errors, "internal", c.request_id);
     }
     return zokor.set_cookie(resp, ck) ?? resp;
@@ -554,7 +552,7 @@ gc struct Login {
 
 fn login(c: zokor.Ctx[App]) -> http.Response {
     let r: result[Login, http.Response] = zokor.dto(c);
-    guard let body = r else let resp = err_of(r) {
+    guard let body = r else |resp| {
         return resp;
     }
     if body.password != "pw" {
@@ -624,8 +622,7 @@ gc struct App {
 
 fn upload(c: zokor.Ctx[App]) -> http.Response {
     let rules = zokor.with_max_file_bytes(zokor.uploads_allowing(["text/plain"]), 1024);
-    let r = c.upload(rules);
-    guard let form = r else let e = err_of(r) {
+    guard let form = c.upload(rules) else |e| {
         return zokor.respond_with(c.errors, e.code, e.detail, c.request_id);
     }
     guard let f = zokor.file(form, "file") else {
@@ -809,7 +806,7 @@ fn row_key(r: Row) -> [str] {
 
 fn list(c: zokor.Ctx[App]) -> http.Response {
     let pr = zokor.page_of(c, 2, 50);                   // ?limit (default 2, max 50), ?cursor
-    guard let p = pr else let bad = err_of(pr) { return bad; }
+    guard let p = pr else |bad| { return bad; }
     let parts = zokor.cursor_parts(p);                   // [] on the first page
     let after = 0;
     if len(parts) == 1 {
@@ -930,14 +927,13 @@ before any connection: every bad field is in `e.problems`.
 import "zokor";
 
 let mr = zokor.new_mailer("smtp+plain://localhost:1025", "");
-guard let mailer = mr else let e = err_of(mr) { println(e); exit(1); }
+guard let mailer = mr else |e| { println(e); exit(1); }
 mailer.from = "Shop <shop@example.com>";
 let mail = zokor.new_mail("ada", "Hi\r\nBcc: x@evil.example", "Thanks.");
 mail.cc = ["Ada <ada@example.com>"];
 mail.html = "<p>Thanks.</p>";
 mail.attach("../receipt.pdf", "application/pdf", b"%PDF");
-let r = mailer.send(mail);
-guard let sent = r else let e = err_of(r) {
+guard let sent = mailer.send(mail) else |e| {
     for p in e.problems {
         println(p.key + " " + p.reason);  // to[0], subject, attachments[0].filename
     }
@@ -968,8 +964,7 @@ fn health(c: zokor.Ctx[App]) -> http.Response {
 
 let cfg = zokor.load_config();
 let port = zokor.require_port(cfg, "PORT");
-let ready = zokor.check(cfg);
-guard let _ok = ready else let e = err_of(ready) {
+guard let _ok = zokor.check(cfg) else |e| {
     println("config: " + e);
     exit(1);
 }
@@ -980,8 +975,7 @@ r.get("/health", health);
 println("listening on " + to_str(port));
 // Blocks until SIGTERM/SIGINT, then stops accepting and drains
 // in-flight requests (up to sc.shutdown_timeout) before returning.
-let res = zokor.listen_and_serve_with(r, port, sc);
-guard let _done = res else let e = err_of(res) {
+guard let _done = zokor.listen_and_serve_with(r, port, sc) else |e| {
     println(e);
     exit(1);
 }

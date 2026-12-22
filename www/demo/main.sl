@@ -26,7 +26,7 @@ fn require_token(c: zokor.Ctx[App]) -> opt[http.Response] {
 fn create_order(c: zokor.Ctx[App]) -> http.Response {
     push(c.state.trace, "handler");
     let r: result[NewOrder, http.Response] = zokor.dto(c);
-    guard let order = r else let bad = err_of(r) { return bad; }
+    guard let order = r else |bad| { return bad; }
 
     let v = zokor.checker();
     if len(order.item) == 0 { v.note("item", "must not be empty"); }
@@ -81,8 +81,7 @@ let _p = zokor.require_port(cfg, "PORT");
 let _d = zokor.require_dsn(cfg, "DATABASE_URL");
 let _e = zokor.require_email(cfg, "ALERT_FROM");
 let _m = zokor.require_one_of(cfg, "MODE", ["dev", "prod"]);
-let checked = zokor.check(cfg);
-guard let _ok = checked else let e = err_of(checked) {
+guard let _ok = zokor.check(cfg) else |e| {
     println(zokor.jobj().set("requests", cases).set_str("config", e).render());
     exit(0);
 }

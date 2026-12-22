@@ -113,7 +113,7 @@
     <span class="tok-comment">// the wire is camelCase, the struct is snake_case: no tags needed,</span>
     <span class="tok-comment">// and a decode failure is already the response to return</span>
     <span class="tok-keyword">let</span> r: <span class="tok-type">result</span>[CreateOrg, http.Response] = zokor.<span class="tok-function">dto</span>(c);
-    <span class="tok-keyword">guard</span> <span class="tok-keyword">let</span> dto = r <span class="tok-keyword">else</span> <span class="tok-keyword">let</span> resp = <span class="tok-builtin">err_of</span>(r) {
+    <span class="tok-keyword">guard</span> <span class="tok-keyword">let</span> dto = r <span class="tok-keyword">else</span> |resp| {
         <span class="tok-keyword">return</span> resp;
     }
 
@@ -146,8 +146,7 @@
 <span class="tok-comment">// A shape nobody declared: a webhook whose fields belong to somebody</span>
 <span class="tok-comment">// else. `json_body` walks it without a struct.</span>
 <span class="tok-keyword">fn</span> <span class="tok-function">webhook</span>(c: zokor.Ctx[App]) -&gt; http.Response {
-    <span class="tok-keyword">let</span> r = c.<span class="tok-function">json_body</span>();
-    <span class="tok-keyword">guard</span> <span class="tok-keyword">let</span> body = r <span class="tok-keyword">else</span> <span class="tok-keyword">let</span> e = <span class="tok-builtin">err_of</span>(r) {
+    <span class="tok-keyword">guard</span> <span class="tok-keyword">let</span> body = c.<span class="tok-function">json_body</span>() <span class="tok-keyword">else</span> |e| {
         <span class="tok-keyword">return</span> zokor.<span class="tok-function">respond_with</span>(c.errors, e.code, e.detail,
                                   c.request_id);
     }
@@ -171,8 +170,7 @@
 <span class="tok-keyword">fn</span> <span class="tok-function">upload_avatar</span>(c: zokor.Ctx[App]) -&gt; http.Response {
     <span class="tok-keyword">let</span> rules = zokor.<span class="tok-function">with_max_file_bytes</span>(
         zokor.<span class="tok-function">uploads_allowing</span>([<span class="tok-string">&quot;image/png&quot;</span>, <span class="tok-string">&quot;image/jpeg&quot;</span>]), <span class="tok-number">1048576</span>);
-    <span class="tok-keyword">let</span> r = c.<span class="tok-function">upload</span>(rules);
-    <span class="tok-keyword">guard</span> <span class="tok-keyword">let</span> form = r <span class="tok-keyword">else</span> <span class="tok-keyword">let</span> e = <span class="tok-builtin">err_of</span>(r) {
+    <span class="tok-keyword">guard</span> <span class="tok-keyword">let</span> form = c.<span class="tok-function">upload</span>(rules) <span class="tok-keyword">else</span> |e| {
         <span class="tok-keyword">return</span> zokor.<span class="tok-function">respond_with</span>(c.errors, e.code, e.detail,
                                   c.request_id);
     }
@@ -276,8 +274,7 @@ sc.logger = zokor.<span class="tok-function">no_logger</span>();
 
 <span class="tok-keyword">fn</span> <span class="tok-function">send</span>(rq: httpc.Request) -&gt; httpc.Response {
     <span class="tok-keyword">let</span> c = httpc.<span class="tok-function">new_client</span>();
-    <span class="tok-keyword">let</span> r2 = httpc.<span class="tok-function">client_send</span>(c, rq, <span class="tok-function">deadline</span>());
-    <span class="tok-keyword">guard</span> <span class="tok-keyword">let</span> resp = r2 <span class="tok-keyword">else</span> <span class="tok-keyword">let</span> e = <span class="tok-builtin">err_of</span>(r2) {
+    <span class="tok-keyword">guard</span> <span class="tok-keyword">let</span> resp = httpc.<span class="tok-function">client_send</span>(c, rq, <span class="tok-function">deadline</span>()) <span class="tok-keyword">else</span> |e| {
         <span class="tok-builtin">println</span>(<span class="tok-string">&quot;request failed: &quot;</span> + e);
         <span class="tok-builtin">exit</span>(<span class="tok-number">1</span>);
     }

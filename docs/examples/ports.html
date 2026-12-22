@@ -74,11 +74,9 @@
 
 <span class="tok-comment">// Tenant identity is resolved at the edge and passed through every port call.</span>
 <span class="tok-keyword">pub</span> <span class="tok-keyword">fn</span> find[C](service: Service[C], tenant_id: <span class="tok-type">str</span>, sku: <span class="tok-type">str</span>) -&gt; <span class="tok-type">result</span>[<span class="tok-type">opt</span>[stock.Stock], <span class="tok-type">str</span>] {
-    <span class="tok-keyword">let</span> checked = stock.<span class="tok-function">key</span>(tenant_id, sku);
-    <span class="tok-keyword">guard</span> <span class="tok-keyword">let</span> _key = checked <span class="tok-keyword">else</span> <span class="tok-keyword">let</span> e = <span class="tok-builtin">err_of</span>(checked) { <span class="tok-keyword">return</span> <span class="tok-builtin">err</span>(e); }
+    <span class="tok-keyword">guard</span> <span class="tok-keyword">let</span> _key = stock.<span class="tok-function">key</span>(tenant_id, sku) <span class="tok-keyword">else</span> |e| { <span class="tok-keyword">return</span> <span class="tok-builtin">err</span>(e); }
     <span class="tok-keyword">let</span> lookup = service.port.lookup;
-    <span class="tok-keyword">let</span> loaded = <span class="tok-function">lookup</span>(service.port.context, tenant_id, sku);
-    <span class="tok-keyword">guard</span> <span class="tok-keyword">let</span> maybe = loaded <span class="tok-keyword">else</span> <span class="tok-keyword">let</span> e = <span class="tok-builtin">err_of</span>(loaded) { <span class="tok-keyword">return</span> <span class="tok-builtin">err</span>(e); }
+    <span class="tok-keyword">guard</span> <span class="tok-keyword">let</span> maybe = <span class="tok-function">lookup</span>(service.port.context, tenant_id, sku) <span class="tok-keyword">else</span> |e| { <span class="tok-keyword">return</span> <span class="tok-builtin">err</span>(e); }
     <span class="tok-keyword">if</span> <span class="tok-keyword">let</span> row = maybe {
         <span class="tok-keyword">if</span> row.tenant_id != tenant_id || row.sku != sku { <span class="tok-keyword">return</span> <span class="tok-builtin">err</span>(<span class="tok-string">&quot;adapter returned a different tenant_id or sku&quot;</span>); }
         <span class="tok-keyword">if</span> row.available &lt; <span class="tok-number">0</span> { <span class="tok-keyword">return</span> <span class="tok-builtin">err</span>(<span class="tok-string">&quot;adapter returned a negative available count&quot;</span>); }
@@ -112,8 +110,7 @@
 
 <span class="tok-keyword">pub</span> <span class="tok-keyword">fn</span> <span class="tok-function">new_stock</span>(tenant_id: <span class="tok-type">str</span>, sku: <span class="tok-type">str</span>, available: <span class="tok-type">int</span>) -&gt; <span class="tok-type">result</span>[Stock, <span class="tok-type">str</span>] {
     <span class="tok-keyword">let</span> problems: [<span class="tok-type">str</span>] = [];
-    <span class="tok-keyword">let</span> checked = <span class="tok-function">key</span>(tenant_id, sku);
-    <span class="tok-keyword">if</span> <span class="tok-keyword">let</span> _key = checked {} <span class="tok-keyword">else</span> <span class="tok-keyword">let</span> e = <span class="tok-builtin">err_of</span>(checked) { <span class="tok-builtin">push</span>(problems, e); }
+    <span class="tok-keyword">if</span> <span class="tok-keyword">let</span> _key = <span class="tok-function">key</span>(tenant_id, sku) {} <span class="tok-keyword">else</span> |e| { <span class="tok-builtin">push</span>(problems, e); }
     <span class="tok-keyword">if</span> available &lt; <span class="tok-number">0</span> { <span class="tok-builtin">push</span>(problems, <span class="tok-string">&quot;available must be nonnegative&quot;</span>); }
     <span class="tok-keyword">if</span> <span class="tok-builtin">len</span>(problems) &gt; <span class="tok-number">0</span> { <span class="tok-keyword">return</span> <span class="tok-builtin">err</span>(strings.<span class="tok-type">join</span>(problems, <span class="tok-string">&quot;; &quot;</span>)); }
     <span class="tok-keyword">return</span> <span class="tok-builtin">ok</span>(Stock { tenant_id: tenant_id, sku: sku, available: available });
@@ -130,8 +127,7 @@
     <span class="tok-keyword">let</span> problems: [<span class="tok-type">str</span>] = [];
     <span class="tok-keyword">let</span> i = <span class="tok-number">0</span>;
     <span class="tok-keyword">for</span> row <span class="tok-keyword">in</span> rows {
-        <span class="tok-keyword">let</span> made = stock.<span class="tok-function">new_stock</span>(row.tenant_id, row.sku, row.available);
-        <span class="tok-keyword">guard</span> <span class="tok-keyword">let</span> checked = made <span class="tok-keyword">else</span> <span class="tok-keyword">let</span> e = <span class="tok-builtin">err_of</span>(made) {
+        <span class="tok-keyword">guard</span> <span class="tok-keyword">let</span> checked = stock.<span class="tok-function">new_stock</span>(row.tenant_id, row.sku, row.available) <span class="tok-keyword">else</span> |e| {
             <span class="tok-builtin">push</span>(problems, <span class="tok-string">&quot;rows[&quot;</span> + <span class="tok-builtin">to_str</span>(i) + <span class="tok-string">&quot;]: &quot;</span> + e); i += <span class="tok-number">1</span>; <span class="tok-keyword">continue</span>;
         }
         <span class="tok-keyword">let</span> key = stock.<span class="tok-function">key</span>(checked.tenant_id, checked.sku) ?? <span class="tok-string">&quot;&quot;</span>;
@@ -144,8 +140,7 @@
 }
 
 <span class="tok-keyword">pub</span> <span class="tok-keyword">fn</span> <span class="tok-function">lookup</span>(ctx: Store, tenant_id: <span class="tok-type">str</span>, sku: <span class="tok-type">str</span>) -&gt; <span class="tok-type">result</span>[<span class="tok-type">opt</span>[stock.Stock], <span class="tok-type">str</span>] {
-    <span class="tok-keyword">let</span> checked = stock.<span class="tok-function">key</span>(tenant_id, sku);
-    <span class="tok-keyword">guard</span> <span class="tok-keyword">let</span> key = checked <span class="tok-keyword">else</span> <span class="tok-keyword">let</span> e = <span class="tok-builtin">err_of</span>(checked) { <span class="tok-keyword">return</span> <span class="tok-builtin">err</span>(e); }
+    <span class="tok-keyword">guard</span> <span class="tok-keyword">let</span> key = stock.<span class="tok-function">key</span>(tenant_id, sku) <span class="tok-keyword">else</span> |e| { <span class="tok-keyword">return</span> <span class="tok-builtin">err</span>(e); }
     <span class="tok-keyword">if</span> !<span class="tok-builtin">has</span>(ctx.stocks, key) { <span class="tok-keyword">let</span> absent: <span class="tok-type">opt</span>[stock.Stock] = <span class="tok-builtin">none</span>; <span class="tok-keyword">return</span> <span class="tok-builtin">ok</span>(absent); }
     <span class="tok-keyword">return</span> <span class="tok-builtin">ok</span>(<span class="tok-builtin">some</span>(ctx.stocks[key]));
 }
@@ -198,12 +193,9 @@
 <span class="tok-keyword">fn</span> <span class="tok-function">main</span>() {
     <span class="tok-keyword">let</span> cfg = zokor.<span class="tok-function">load_config</span>();
     <span class="tok-keyword">let</span> count = zokor.<span class="tok-function">int_or</span>(cfg, <span class="tok-string">&quot;EXAMPLE_STOCK&quot;</span>, <span class="tok-number">7</span>);
-    <span class="tok-keyword">let</span> checked = zokor.<span class="tok-function">check</span>(cfg);
-    <span class="tok-keyword">guard</span> <span class="tok-keyword">let</span> _config = checked <span class="tok-keyword">else</span> <span class="tok-keyword">let</span> e = <span class="tok-builtin">err_of</span>(checked) { <span class="tok-builtin">println</span>(e); <span class="tok-builtin">exit</span>(<span class="tok-number">1</span>); }
-    <span class="tok-keyword">let</span> made = stock.<span class="tok-function">new_stock</span>(<span class="tok-string">&quot;tenant_a&quot;</span>, <span class="tok-string">&quot;pen&quot;</span>, count);
-    <span class="tok-keyword">guard</span> <span class="tok-keyword">let</span> row = made <span class="tok-keyword">else</span> <span class="tok-keyword">let</span> e = <span class="tok-builtin">err_of</span>(made) { <span class="tok-builtin">println</span>(e); <span class="tok-builtin">exit</span>(<span class="tok-number">1</span>); }
-    <span class="tok-keyword">let</span> seeded = memory.<span class="tok-function">new_store</span>([row]);
-    <span class="tok-keyword">guard</span> <span class="tok-keyword">let</span> adapter = seeded <span class="tok-keyword">else</span> <span class="tok-keyword">let</span> e = <span class="tok-builtin">err_of</span>(seeded) { <span class="tok-builtin">println</span>(e); <span class="tok-builtin">exit</span>(<span class="tok-number">1</span>); }
+    <span class="tok-keyword">guard</span> <span class="tok-keyword">let</span> _config = zokor.<span class="tok-function">check</span>(cfg) <span class="tok-keyword">else</span> |e| { <span class="tok-builtin">println</span>(e); <span class="tok-builtin">exit</span>(<span class="tok-number">1</span>); }
+    <span class="tok-keyword">guard</span> <span class="tok-keyword">let</span> row = stock.<span class="tok-function">new_stock</span>(<span class="tok-string">&quot;tenant_a&quot;</span>, <span class="tok-string">&quot;pen&quot;</span>, count) <span class="tok-keyword">else</span> |e| { <span class="tok-builtin">println</span>(e); <span class="tok-builtin">exit</span>(<span class="tok-number">1</span>); }
+    <span class="tok-keyword">guard</span> <span class="tok-keyword">let</span> adapter = memory.<span class="tok-function">new_store</span>([row]) <span class="tok-keyword">else</span> |e| { <span class="tok-builtin">println</span>(e); <span class="tok-builtin">exit</span>(<span class="tok-number">1</span>); }
     <span class="tok-keyword">let</span> service = inventory.<span class="tok-function">new_service</span>(memory.<span class="tok-function">new_stock_port</span>(adapter));
     <span class="tok-keyword">let</span> tokens = zokor.<span class="tok-function">new_token_store</span>(<span class="tok-number">0</span>);
     <span class="tok-keyword">let</span> issued = tokens.<span class="tok-function">issue</span>(<span class="tok-string">&quot;tenant_a&quot;</span>);

@@ -166,6 +166,17 @@ class SearchMetadataTests(unittest.TestCase):
                 self.assertRegex(api, r"\b%s\b" % re.escape(name),
                                  "%s names zokor.%s" % (page.name, name))
 
+    def test_code_uses_the_current_way_to_name_an_error(self):
+        # `else |e| {` since slang 0.3.0, not `else let e = err_of(r) {`.
+        sources = list((WWW / "content").glob("*.md"))
+        sources += (WWW / "demo").rglob("*.sl")
+        sources += (ROOT / "examples").rglob("*.sl")
+        sources += (ROOT / "cmd/zokor/templates").rglob("*.sl")
+        sources += [ROOT / "README.md", ROOT / "docs/llms-small.txt"]
+        for path in sources:
+            self.assertNotRegex(path.read_text(encoding="utf-8"),
+                                r"else let \w+ = err_of", str(path))
+
     def test_old_guide_addresses_redirect_to_pages(self):
         rules = [line.split() for line in
                  self.files["_redirects"].splitlines()

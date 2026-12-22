@@ -7,16 +7,16 @@ api: mailer_from_config, new_mail, Mailer.send, MailError
 zokor speaks SMTP, so it works with SES, Mailgun, Postmark, Gmail or your own server.
 
 ```slang
-let mr = zokor.mailer_from_config(cfg);
-guard let mailer = mr else let e = err_of(mr) { println(e); exit(1); }
+guard let mailer = zokor.mailer_from_config(cfg) else |e| { println(e); exit(1); }
 
 let mail = zokor.new_mail("Ada <ada@example.com>", "Your receipt",
                           "Thanks for your order.");
 mail.html = "<p>Thanks for your order.</p>";
 mail.attach("receipt.pdf", "application/pdf", pdf);
 
-let r = mailer.send(mail);
-guard let sent = r else let e = err_of(r) {
+if let sent = mailer.send(mail) {
+    println(sent.message_id);
+} else |e| {
     println(e.detail);
 }
 ```
