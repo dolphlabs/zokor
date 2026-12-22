@@ -28,7 +28,7 @@ fn test_service_passes_tenant_and_sku_and_preserves_absence_and_failure() {
     guard let _s = no_row else {
         ctx.failure = "adapter unavailable";
         let failed = find(service, "tenant_a", "pen");
-        guard let _r = failed else let e = err_of(failed) { assert(e == "adapter unavailable"); return; }
+        guard let _r = failed else |e| { assert(e == "adapter unavailable"); return; }
         panic("adapter failure discarded");
     }
     panic("absent stock fabricated");
@@ -37,7 +37,7 @@ fn test_invalid_identity_never_calls_the_port_and_bad_adapter_binding_is_rejecte
     let ctx = fake(none, "");
     let service = new_service(fake_port(ctx));
     let invalid = find(service, "", "bad:sku");
-    guard let _v = invalid else let e = err_of(invalid) {
+    guard let _v = invalid else |e| {
         assert(ctx.calls == 0 && strings.contains(e, "tenant_id") && strings.contains(e, "sku"));
         ctx.answer = some(stock.Stock { tenant_id: "tenant_b", sku: "pen", available: 3 });
         let wrong = find(service, "tenant_a", "pen");

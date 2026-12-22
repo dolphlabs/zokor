@@ -35,7 +35,7 @@ gc struct Search { q: str, page: i32 }
 
 fn search(c: zokor.Ctx[App]) -> http.Response {
     let r: result[Search, http.Response] = zokor.query_as(c);
-    guard let s = r else let bad = err_of(r) { return bad; }
+    guard let s = r else |bad| { return bad; }
     return zokor.ok_json(zokor.jobj().set_str("q", s.q).set_int("page", s.page).render());
 }
 ```

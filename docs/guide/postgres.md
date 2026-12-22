@@ -7,8 +7,8 @@ zokor uses slang's own `pg` driver and adds the parts every service writes on to
 ## Connect
 
 ```slang
-let pr = zokor.pg_from_config(cfg);      // DATABASE_URL, DB_POOL_SIZE
-guard let db = pr else let e = err_of(pr) { println(e); exit(1); }
+// Reads DATABASE_URL and DB_POOL_SIZE.
+guard let db = zokor.pg_from_config(cfg) else |e| { println(e); exit(1); }
 ```
 
 This gives you a pool of 10 connections by default. Keep it in your `App`.
@@ -22,7 +22,7 @@ fn list_users(c: zokor.Ctx[App]) -> http.Response {
     let r: result[[User], str] = zokor.query_all(c.state.db,
         "select id, email, name from users where org = $1",
         [pg.arg_int(c.param_int("org", 0))], c.deadline());
-    guard let users = r else let e = err_of(r) {
+    guard let users = r else |e| {
         return zokor.db_failure(c.errors, e, c.request_id);
     }
     return zokor.ok_json(json.encode(users));

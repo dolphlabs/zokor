@@ -4,8 +4,7 @@
 
 ```slang
 let sc = zokor.server_config_from(cfg);
-let served = zokor.listen_and_serve_with(r, port, sc);
-guard let _done = served else let e = err_of(served) { println(e); exit(1); }
+guard let _done = zokor.listen_and_serve_with(r, port, sc) else |e| { println(e); exit(1); }
 ```
 
 This blocks until the process is asked to stop. `zokor.listen_and_serve(r, port)` does the same with every default. The defaults are safe for the open internet, so change one only when you have a reason.

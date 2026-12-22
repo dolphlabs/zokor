@@ -272,7 +272,7 @@ gc struct NewTunnel {
 
 fn dig(c: zokor.Ctx[App]) -> http.Response {
     let r: result[NewTunnel, http.Response] = zokor.dto(c);
-    guard let body = r else let bad = err_of(r) {
+    guard let body = r else |bad| {
         return bad;
     }
 
@@ -351,8 +351,7 @@ import "tunnels";
 let cfg = zokor.load_config();
 let settings = config.settings_from(cfg);
 let token = zokor.require(cfg, "API_TOKEN");
-let checked = zokor.check(cfg);
-guard let _ok = checked else let e = err_of(checked) {
+guard let _ok = zokor.check(cfg) else |e| {
     println(e);
     exit(2);
 }
@@ -662,7 +661,7 @@ gc struct Search { q: str, page: i32 }
 
 fn search(c: zokor.Ctx[App]) -> http.Response {
     let r: result[Search, http.Response] = zokor.query_as(c);
-    guard let s = r else let bad = err_of(r) { return bad; }
+    guard let s = r else |bad| { return bad; }
     return zokor.ok_json(zokor.jobj().set_str("q", s.q).set_int("page", s.page).render());
 }
 ```
@@ -899,7 +898,7 @@ gc struct CreateOrg {
 
 fn create_org(c: zokor.Ctx[App]) -> http.Response {
     let r: result[CreateOrg, http.Response] = zokor.dto(c);
-    guard let org = r else let bad = err_of(r) { return bad; }
+    guard let org = r else |bad| { return bad; }
     // org.name, org.seats ...
 }
 ```
@@ -932,8 +931,7 @@ if v.failed() {
 The checker can also read directly from JSON, with common rules built in:
 
 ```slang
-let jr = c.json_body();
-guard let body = jr else let e = err_of(jr) {
+guard let body = c.json_body() else |e| {
     return zokor.respond_with(c.errors, e.code, e.detail, c.request_id);
 }
 
@@ -977,8 +975,7 @@ let dsn  = zokor.require_dsn(cfg, "DATABASE_URL");
 let from = zokor.require_email(cfg, "ALERT_FROM");
 let mode = zokor.require_one_of(cfg, "MODE", ["dev", "prod"]);
 
-let ready = zokor.check(cfg);
-guard let _ok = ready else let e = err_of(ready) {
+guard let _ok = zokor.check(cfg) else |e| {
     println(e);
     exit(1);
 }
@@ -1151,7 +1148,7 @@ struct Claims { sub: str, role: str, exp: int }
 
 fn require_user(c: zokor.Ctx[App]) -> opt[http.Response] {
     let r: result[Claims, http.Response] = zokor.bearer_claims(c, c.state.jwt);
-    guard let claims = r else let deny = err_of(r) { return some(deny); }
+    guard let claims = r else |deny| { return some(deny); }
     c.set_local("user_id", claims.sub);
     return none;
 }
@@ -1243,8 +1240,7 @@ fn login(c: zokor.Ctx[App]) -> http.Response {
 
 ```slang
 fn me(c: zokor.Ctx[App]) -> http.Response {
-    let r = zokor.session_require(c, c.state.sessions);
-    guard let s = r else let denied = err_of(r) { return denied; }
+    guard let s = zokor.session_require(c, c.state.sessions) else |denied| { return denied; }
     return zokor.ok_json(zokor.jobj().set_str("user", s.subject).render());
 }
 ```
@@ -1314,8 +1310,7 @@ fn login(c: zokor.Ctx[App]) -> http.Response {
 }
 
 fn callback(c: zokor.Ctx[App]) -> http.Response {
-    let r = zokor.oauth_finish(c, c.state.google);
-    guard let login = r else let e = err_of(r) {
+    guard let login = zokor.oauth_finish(c, c.state.google) else |e| {
         return zokor.text(401, "sign-in failed");      // e.code says why
     }
     // find or create the user by login.subject, then start a session
@@ -1328,9 +1323,8 @@ Build the provider once, at startup:
 
 ```slang
 let keys = zokor.cookie_keys_from(cfg);            // COOKIE_KEYS
-let gr = zokor.oauth_from_config(cfg, "google", keys,
-                                 until_of(time.mono() + 10000000000));
-guard let google = gr else let e = err_of(gr) { println(e); exit(1); }
+guard let google = zokor.oauth_from_config(cfg, "google", keys,
+    until_of(time.mono() + 10000000000)) else |e| { println(e); exit(1); }
 ```
 
 ## Settings
@@ -1432,8 +1426,8 @@ zokor uses slang's own `pg` driver and adds the parts every service writes on to
 ## Connect
 
 ```slang
-let pr = zokor.pg_from_config(cfg);      // DATABASE_URL, DB_POOL_SIZE
-guard let db = pr else let e = err_of(pr) { println(e); exit(1); }
+// Reads DATABASE_URL and DB_POOL_SIZE.
+guard let db = zokor.pg_from_config(cfg) else |e| { println(e); exit(1); }
 ```
 
 This gives you a pool of 10 connections by default. Keep it in your `App`.
@@ -1447,7 +1441,7 @@ fn list_users(c: zokor.Ctx[App]) -> http.Response {
     let r: result[[User], str] = zokor.query_all(c.state.db,
         "select id, email, name from users where org = $1",
         [pg.arg_int(c.param_int("org", 0))], c.deadline());
-    guard let users = r else let e = err_of(r) {
+    guard let users = r else |e| {
         return zokor.db_failure(c.errors, e, c.request_id);
     }
     return zokor.ok_json(json.encode(users));
@@ -1541,11 +1535,12 @@ A file can hold several statements, comments and functions. It cannot contain `C
 To apply migrations when the service starts:
 
 ```slang
-let mr = zokor.load_migrations("migrations", zokor.migration_limits());
-guard let files = mr else let e = err_of(mr) { println(e); exit(1); }
+guard let files = zokor.load_migrations("migrations", zokor.migration_limits()) else |e| {
+    println(e); exit(1);
+}
 
-let done = zokor.migrate(db, files, until_of(time.mono() + 60000000000));
-guard let _applied = done else let e = err_of(done) { println(e); exit(1); }
+let deadline = until_of(time.mono() + 60000000000);
+guard let _applied = zokor.migrate(db, files, deadline) else |e| { println(e); exit(1); }
 ```
 
 ## Limits
@@ -1565,8 +1560,8 @@ guard let _applied = done else let e = err_of(done) { println(e); exit(1); }
 Redis is optional. With no `REDIS_URL`, nothing connects.
 
 ```slang
-let pr = zokor.redis_from_config(cfg);     // REDIS_URL, REDIS_POOL_SIZE
-guard let pool = pr else let e = err_of(pr) {
+// Reads REDIS_URL and REDIS_POOL_SIZE.
+guard let pool = zokor.redis_from_config(cfg) else |e| {
     println(e);
     exit(1);
 }
@@ -1646,8 +1641,7 @@ If a job returns `err` or crashes, it is retried after 1 second, then 2, then 4,
 Put the SQL from `zokor.jobs_schema()` in a [migration](migrations.md), then:
 
 ```slang
-let dr = jobs.durable(db);
-guard let _d = dr else let e = err_of(dr) { println(e); exit(1); }
+guard let _d = jobs.durable(db) else |e| { println(e); exit(1); }
 jobs.start();
 ```
 
@@ -1692,16 +1686,16 @@ Give jobs a fixed clock with `jobs.clock = timez.fixed_clock(start)`, move time 
 zokor speaks SMTP, so it works with SES, Mailgun, Postmark, Gmail or your own server.
 
 ```slang
-let mr = zokor.mailer_from_config(cfg);
-guard let mailer = mr else let e = err_of(mr) { println(e); exit(1); }
+guard let mailer = zokor.mailer_from_config(cfg) else |e| { println(e); exit(1); }
 
 let mail = zokor.new_mail("Ada <ada@example.com>", "Your receipt",
                           "Thanks for your order.");
 mail.html = "<p>Thanks for your order.</p>";
 mail.attach("receipt.pdf", "application/pdf", pdf);
 
-let r = mailer.send(mail);
-guard let sent = r else let e = err_of(r) {
+if let sent = mailer.send(mail) {
+    println(sent.message_id);
+} else |e| {
     println(e.detail);
 }
 ```
@@ -1750,8 +1744,7 @@ fn upload_avatar(c: zokor.Ctx[App]) -> http.Response {
     let rules = zokor.with_max_file_bytes(
         zokor.uploads_allowing(["image/png", "image/jpeg"]), 1048576);
 
-    let r = c.upload(rules);
-    guard let form = r else let e = err_of(r) {
+    guard let form = c.upload(rules) else |e| {
         return zokor.respond_with(c.errors, e.code, e.detail, c.request_id);
     }
     guard let avatar = zokor.file(form, "avatar") else {
@@ -1791,8 +1784,7 @@ A form is held in memory, not streamed to disk, so `with_max_total_bytes` is als
 > Serve a folder of images, styles and scripts from a zokor service with caching, ranges and index pages, and no way out of the folder.
 
 ```slang
-let mr = zokor.files_at("/assets", "./public");
-guard let assets = mr else let e = err_of(mr) { println(e); exit(1); }
+guard let assets = zokor.files_at("/assets", "./public") else |e| { println(e); exit(1); }
 r.files(assets);
 ```
 
@@ -1923,8 +1915,8 @@ A `Link` header points to the next page too.
 
 ```slang
 fn list_orders(c: zokor.Ctx[App]) -> http.Response {
-    let pr = zokor.page_of(c, 20, 100);        // 20 by default, 100 at most
-    guard let p = pr else let bad = err_of(pr) { return bad; }
+    // 20 by default, 100 at most.
+    guard let p = zokor.page_of(c, 20, 100) else |bad| { return bad; }
 
     let after = zokor.cursor_parts(p);         // [] on the first page
     // where (created, id) < ($1, $2)
@@ -2065,16 +2057,14 @@ SQL needs no such guard: the [Postgres helpers](postgres.md) keep values and SQL
 A browser asks for HTML and a program asks for JSON. List what you can offer once, at startup:
 
 ```slang
-let made = zokor.new_negotiator(["application/json", "text/html"],
-                                zokor.accept_limits());
-guard let formats = made else let e = err_of(made) { println(e); exit(1); }
+guard let formats = zokor.new_negotiator(["application/json", "text/html"],
+    zokor.accept_limits()) else |e| { println(e); exit(1); }
 ```
 
 Keep `formats` in your `App` and let it choose:
 
 ```slang
-let picked = zokor.negotiate(c, c.state.formats);
-guard let media = picked else let bad = err_of(picked) { return bad; }
+guard let media = zokor.negotiate(c, c.state.formats) else |bad| { return bad; }
 
 if media == "text/html" {
     return zokor.html(200, page);
@@ -2255,8 +2245,7 @@ chat.settings.max_payload = 65536;
 
 ```slang
 let sc = zokor.server_config_from(cfg);
-let served = zokor.listen_and_serve_with(r, port, sc);
-guard let _done = served else let e = err_of(served) { println(e); exit(1); }
+guard let _done = zokor.listen_and_serve_with(r, port, sc) else |e| { println(e); exit(1); }
 ```
 
 This blocks until the process is asked to stop. `zokor.listen_and_serve(r, port)` does the same with every default. The defaults are safe for the open internet, so change one only when you have a reason.
@@ -2407,9 +2396,8 @@ r.health();
 r.ready_check("db", db_ready);
 
 fn db_ready(s: App) -> result[int, str] {
-    let q = s.db.query("select 1");
-    guard let _rows = q else let e = err_of(q) { return err(to_str(e)); }
-    return ok(0);
+    // Give up after 0.8 seconds.
+    return pg.pool_exec(s.db, "select 1", until_of(time.mono() + 800000000));
 }
 ```
 
@@ -2444,8 +2432,7 @@ If one does not pass, the answer is `503`, with `failing` or `timeout` beside it
 > Expose zokor request counts and response times to Prometheus, add your own counters and gauges, and keep the number of series under control.
 
 ```slang
-let mr = zokor.new_metrics(zokor.metrics_config());
-guard let metrics = mr else let e = err_of(mr) { println(e); exit(1); }
+guard let metrics = zokor.new_metrics(zokor.metrics_config()) else |e| { println(e); exit(1); }
 r.metrics(metrics);
 ```
 
@@ -2485,12 +2472,10 @@ A trace shows where one request spent its time, even when it passed through seve
 ```slang
 let tc = zokor.trace_config();
 tc.sample_ratio = 0.1;                       // keep one new trace in ten
-let tr = zokor.new_tracer(tc);
-guard let tracer = tr else let e = err_of(tr) { println(e); exit(1); }
+guard let tracer = zokor.new_tracer(tc) else |e| { println(e); exit(1); }
 r.tracing(tracer);
 
-let er = zokor.span_exporter_from(cfg);
-guard let spans = er else let e = err_of(er) { println(e); exit(1); }
+guard let spans = zokor.span_exporter_from(cfg) else |e| { println(e); exit(1); }
 r.export_spans(spans);
 ```
 
@@ -4039,7 +4024,7 @@ fn create_org(c: zokor.Ctx[App]) -> http.Response {
     // the wire is camelCase, the struct is snake_case: no tags needed,
     // and a decode failure is already the response to return
     let r: result[CreateOrg, http.Response] = zokor.dto(c);
-    guard let dto = r else let resp = err_of(r) {
+    guard let dto = r else |resp| {
         return resp;
     }
 
@@ -4072,8 +4057,7 @@ fn create_org(c: zokor.Ctx[App]) -> http.Response {
 // A shape nobody declared: a webhook whose fields belong to somebody
 // else. `json_body` walks it without a struct.
 fn webhook(c: zokor.Ctx[App]) -> http.Response {
-    let r = c.json_body();
-    guard let body = r else let e = err_of(r) {
+    guard let body = c.json_body() else |e| {
         return zokor.respond_with(c.errors, e.code, e.detail,
                                   c.request_id);
     }
@@ -4097,8 +4081,7 @@ fn asset(c: zokor.Ctx[App]) -> http.Response {
 fn upload_avatar(c: zokor.Ctx[App]) -> http.Response {
     let rules = zokor.with_max_file_bytes(
         zokor.uploads_allowing(["image/png", "image/jpeg"]), 1048576);
-    let r = c.upload(rules);
-    guard let form = r else let e = err_of(r) {
+    guard let form = c.upload(rules) else |e| {
         return zokor.respond_with(c.errors, e.code, e.detail,
                                   c.request_id);
     }
@@ -4202,8 +4185,7 @@ fn deadline() -> until {
 
 fn send(rq: httpc.Request) -> httpc.Response {
     let c = httpc.new_client();
-    let r2 = httpc.client_send(c, rq, deadline());
-    guard let resp = r2 else let e = err_of(r2) {
+    guard let resp = httpc.client_send(c, rq, deadline()) else |e| {
         println("request failed: " + e);
         exit(1);
     }
@@ -4697,8 +4679,7 @@ fn panic_link() -> link {
 let args = proc.args();
 if len(args) > 1 && args[len(args) - 1] == "serve" {
     let r = chat_router(new_app());
-    let sr = zokor.listen_and_serve(r, 8080);
-    guard let _ok = sr else let e = err_of(sr) {
+    guard let _ok = zokor.listen_and_serve(r, 8080) else |e| {
         println(e);
         exit(1);
     }
@@ -4738,11 +4719,9 @@ pub fn new_service[C](port: StockPort[C]) -> Service[C] { return Service[C] { po
 
 // Tenant identity is resolved at the edge and passed through every port call.
 pub fn find[C](service: Service[C], tenant_id: str, sku: str) -> result[opt[stock.Stock], str] {
-    let checked = stock.key(tenant_id, sku);
-    guard let _key = checked else let e = err_of(checked) { return err(e); }
+    guard let _key = stock.key(tenant_id, sku) else |e| { return err(e); }
     let lookup = service.port.lookup;
-    let loaded = lookup(service.port.context, tenant_id, sku);
-    guard let maybe = loaded else let e = err_of(loaded) { return err(e); }
+    guard let maybe = lookup(service.port.context, tenant_id, sku) else |e| { return err(e); }
     if let row = maybe {
         if row.tenant_id != tenant_id || row.sku != sku { return err("adapter returned a different tenant_id or sku"); }
         if row.available < 0 { return err("adapter returned a negative available count"); }
@@ -4781,8 +4760,7 @@ pub fn key(tenant_id: str, sku: str) -> result[str, str] {
 
 pub fn new_stock(tenant_id: str, sku: str, available: int) -> result[Stock, str] {
     let problems: [str] = [];
-    let checked = key(tenant_id, sku);
-    if let _key = checked {} else let e = err_of(checked) { push(problems, e); }
+    if let _key = key(tenant_id, sku) {} else |e| { push(problems, e); }
     if available < 0 { push(problems, "available must be nonnegative"); }
     if len(problems) > 0 { return err(strings.join(problems, "; ")); }
     return ok(Stock { tenant_id: tenant_id, sku: sku, available: available });
@@ -4804,8 +4782,7 @@ pub fn new_store(rows: [stock.Stock]) -> result[Store, str] {
     let problems: [str] = [];
     let i = 0;
     for row in rows {
-        let made = stock.new_stock(row.tenant_id, row.sku, row.available);
-        guard let checked = made else let e = err_of(made) {
+        guard let checked = stock.new_stock(row.tenant_id, row.sku, row.available) else |e| {
             push(problems, "rows[" + to_str(i) + "]: " + e); i += 1; continue;
         }
         let key = stock.key(checked.tenant_id, checked.sku) ?? "";
@@ -4818,8 +4795,7 @@ pub fn new_store(rows: [stock.Stock]) -> result[Store, str] {
 }
 
 pub fn lookup(ctx: Store, tenant_id: str, sku: str) -> result[opt[stock.Stock], str] {
-    let checked = stock.key(tenant_id, sku);
-    guard let key = checked else let e = err_of(checked) { return err(e); }
+    guard let key = stock.key(tenant_id, sku) else |e| { return err(e); }
     if !has(ctx.stocks, key) { let absent: opt[stock.Stock] = none; return ok(absent); }
     return ok(some(ctx.stocks[key]));
 }
@@ -4882,12 +4858,9 @@ fn show_stock(c: zokor.Ctx[App]) -> http.Response {
 fn main() {
     let cfg = zokor.load_config();
     let count = zokor.int_or(cfg, "EXAMPLE_STOCK", 7);
-    let checked = zokor.check(cfg);
-    guard let _config = checked else let e = err_of(checked) { println(e); exit(1); }
-    let made = stock.new_stock("tenant_a", "pen", count);
-    guard let row = made else let e = err_of(made) { println(e); exit(1); }
-    let seeded = memory.new_store([row]);
-    guard let adapter = seeded else let e = err_of(seeded) { println(e); exit(1); }
+    guard let _config = zokor.check(cfg) else |e| { println(e); exit(1); }
+    guard let row = stock.new_stock("tenant_a", "pen", count) else |e| { println(e); exit(1); }
+    guard let adapter = memory.new_store([row]) else |e| { println(e); exit(1); }
     let service = inventory.new_service(memory.new_stock_port(adapter));
     let tokens = zokor.new_token_store(0);
     let issued = tokens.issue("tenant_a");

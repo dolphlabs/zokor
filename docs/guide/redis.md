@@ -5,8 +5,8 @@
 Redis is optional. With no `REDIS_URL`, nothing connects.
 
 ```slang
-let pr = zokor.redis_from_config(cfg);     // REDIS_URL, REDIS_POOL_SIZE
-guard let pool = pr else let e = err_of(pr) {
+// Reads REDIS_URL and REDIS_POOL_SIZE.
+guard let pool = zokor.redis_from_config(cfg) else |e| {
     println(e);
     exit(1);
 }

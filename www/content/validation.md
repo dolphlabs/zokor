@@ -20,7 +20,7 @@ gc struct CreateOrg {
 
 fn create_org(c: zokor.Ctx[App]) -> http.Response {
     let r: result[CreateOrg, http.Response] = zokor.dto(c);
-    guard let org = r else let bad = err_of(r) { return bad; }
+    guard let org = r else |bad| { return bad; }
     // org.name, org.seats ...
 }
 ```
@@ -53,8 +53,7 @@ if v.failed() {
 The checker can also read directly from JSON, with common rules built in:
 
 ```slang
-let jr = c.json_body();
-guard let body = jr else let e = err_of(jr) {
+guard let body = c.json_body() else |e| {
     return zokor.respond_with(c.errors, e.code, e.detail, c.request_id);
 }
 

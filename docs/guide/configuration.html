@@ -65,8 +65,7 @@
 <span class="tok-keyword">let</span> from = zokor.<span class="tok-function">require_email</span>(cfg, <span class="tok-string">&quot;ALERT_FROM&quot;</span>);
 <span class="tok-keyword">let</span> mode = zokor.<span class="tok-function">require_one_of</span>(cfg, <span class="tok-string">&quot;MODE&quot;</span>, [<span class="tok-string">&quot;dev&quot;</span>, <span class="tok-string">&quot;prod&quot;</span>]);
 
-<span class="tok-keyword">let</span> ready = zokor.<span class="tok-function">check</span>(cfg);
-<span class="tok-keyword">guard</span> <span class="tok-keyword">let</span> _ok = ready <span class="tok-keyword">else</span> <span class="tok-keyword">let</span> e = <span class="tok-builtin">err_of</span>(ready) {
+<span class="tok-keyword">guard</span> <span class="tok-keyword">let</span> _ok = zokor.<span class="tok-function">check</span>(cfg) <span class="tok-keyword">else</span> |e| {
     <span class="tok-builtin">println</span>(e);
     <span class="tok-builtin">exit</span>(<span class="tok-number">1</span>);
 }</code></pre></figure>

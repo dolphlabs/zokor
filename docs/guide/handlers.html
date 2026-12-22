@@ -70,7 +70,7 @@
 
 <span class="tok-keyword">fn</span> <span class="tok-function">search</span>(c: zokor.Ctx[App]) -&gt; http.Response {
     <span class="tok-keyword">let</span> r: <span class="tok-type">result</span>[Search, http.Response] = zokor.<span class="tok-function">query_as</span>(c);
-    <span class="tok-keyword">guard</span> <span class="tok-keyword">let</span> s = r <span class="tok-keyword">else</span> <span class="tok-keyword">let</span> bad = <span class="tok-builtin">err_of</span>(r) { <span class="tok-keyword">return</span> bad; }
+    <span class="tok-keyword">guard</span> <span class="tok-keyword">let</span> s = r <span class="tok-keyword">else</span> |bad| { <span class="tok-keyword">return</span> bad; }
     <span class="tok-keyword">return</span> zokor.<span class="tok-function">ok_json</span>(zokor.<span class="tok-function">jobj</span>().<span class="tok-function">set_str</span>(<span class="tok-string">&quot;q&quot;</span>, s.q).<span class="tok-function">set_int</span>(<span class="tok-string">&quot;page&quot;</span>, s.page).<span class="tok-function">render</span>());
 }</code></pre></figure>
 <p>A missing or mistyped value becomes a <code>422</code> that names the field.</p>

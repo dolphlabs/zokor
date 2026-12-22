@@ -28,11 +28,9 @@ pub fn new_service[C](port: StockPort[C]) -> Service[C] { return Service[C] { po
 
 // Tenant identity is resolved at the edge and passed through every port call.
 pub fn find[C](service: Service[C], tenant_id: str, sku: str) -> result[opt[stock.Stock], str] {
-    let checked = stock.key(tenant_id, sku);
-    guard let _key = checked else let e = err_of(checked) { return err(e); }
+    guard let _key = stock.key(tenant_id, sku) else |e| { return err(e); }
     let lookup = service.port.lookup;
-    let loaded = lookup(service.port.context, tenant_id, sku);
-    guard let maybe = loaded else let e = err_of(loaded) { return err(e); }
+    guard let maybe = lookup(service.port.context, tenant_id, sku) else |e| { return err(e); }
     if let row = maybe {
         if row.tenant_id != tenant_id || row.sku != sku { return err("adapter returned a different tenant_id or sku"); }
         if row.available < 0 { return err("adapter returned a negative available count"); }
@@ -71,8 +69,7 @@ pub fn key(tenant_id: str, sku: str) -> result[str, str] {
 
 pub fn new_stock(tenant_id: str, sku: str, available: int) -> result[Stock, str] {
     let problems: [str] = [];
-    let checked = key(tenant_id, sku);
-    if let _key = checked {} else let e = err_of(checked) { push(problems, e); }
+    if let _key = key(tenant_id, sku) {} else |e| { push(problems, e); }
     if available < 0 { push(problems, "available must be nonnegative"); }
     if len(problems) > 0 { return err(strings.join(problems, "; ")); }
     return ok(Stock { tenant_id: tenant_id, sku: sku, available: available });
@@ -94,8 +91,7 @@ pub fn new_store(rows: [stock.Stock]) -> result[Store, str] {
     let problems: [str] = [];
     let i = 0;
     for row in rows {
-        let made = stock.new_stock(row.tenant_id, row.sku, row.available);
-        guard let checked = made else let e = err_of(made) {
+        guard let checked = stock.new_stock(row.tenant_id, row.sku, row.available) else |e| {
             push(problems, "rows[" + to_str(i) + "]: " + e); i += 1; continue;
         }
         let key = stock.key(checked.tenant_id, checked.sku) ?? "";
@@ -108,8 +104,7 @@ pub fn new_store(rows: [stock.Stock]) -> result[Store, str] {
 }
 
 pub fn lookup(ctx: Store, tenant_id: str, sku: str) -> result[opt[stock.Stock], str] {
-    let checked = stock.key(tenant_id, sku);
-    guard let key = checked else let e = err_of(checked) { return err(e); }
+    guard let key = stock.key(tenant_id, sku) else |e| { return err(e); }
     if !has(ctx.stocks, key) { let absent: opt[stock.Stock] = none; return ok(absent); }
     return ok(some(ctx.stocks[key]));
 }
@@ -172,12 +167,9 @@ fn show_stock(c: zokor.Ctx[App]) -> http.Response {
 fn main() {
     let cfg = zokor.load_config();
     let count = zokor.int_or(cfg, "EXAMPLE_STOCK", 7);
-    let checked = zokor.check(cfg);
-    guard let _config = checked else let e = err_of(checked) { println(e); exit(1); }
-    let made = stock.new_stock("tenant_a", "pen", count);
-    guard let row = made else let e = err_of(made) { println(e); exit(1); }
-    let seeded = memory.new_store([row]);
-    guard let adapter = seeded else let e = err_of(seeded) { println(e); exit(1); }
+    guard let _config = zokor.check(cfg) else |e| { println(e); exit(1); }
+    guard let row = stock.new_stock("tenant_a", "pen", count) else |e| { println(e); exit(1); }
+    guard let adapter = memory.new_store([row]) else |e| { println(e); exit(1); }
     let service = inventory.new_service(memory.new_stock_port(adapter));
     let tokens = zokor.new_token_store(0);
     let issued = tokens.issue("tenant_a");

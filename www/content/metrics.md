@@ -5,8 +5,7 @@ api: new_metrics, metrics_config, Router.metrics, Metrics.counter, Metrics.gauge
 ---
 
 ```slang
-let mr = zokor.new_metrics(zokor.metrics_config());
-guard let metrics = mr else let e = err_of(mr) { println(e); exit(1); }
+guard let metrics = zokor.new_metrics(zokor.metrics_config()) else |e| { println(e); exit(1); }
 r.metrics(metrics);
 ```
 

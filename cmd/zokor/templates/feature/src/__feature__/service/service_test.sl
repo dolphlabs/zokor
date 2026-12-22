@@ -8,8 +8,7 @@ fn test_create_keeps_the_tenant_it_was_given() {
 
 fn test_invalid_input_never_reaches_the_store() {
     let f = fake_store();
-    let made = create(fake___feature__(f), "acme", "", "");
-    guard let _n = made else let e = err_of(made) {
+    guard let _n = create(fake___feature__(f), "acme", "", "") else |e| {
         assert(e.why == Why.Invalid && e.problems[0].field == "title");
         assert(len(f.calls) == 0, "the store was called");
         return;
@@ -20,8 +19,7 @@ fn test_invalid_input_never_reaches_the_store() {
 fn test_another_tenants___entity___is_not_found() {
     let f = fake_store();
     let _m = create(fake___feature__(f), "acme", "plan", "");
-    let other = get(fake___feature__(f), "globex", "n1");
-    guard let _n = other else let e = err_of(other) {
+    guard let _n = get(fake___feature__(f), "globex", "n1") else |e| {
         assert(e.why == Why.NotFound);
         return;
     }
@@ -31,8 +29,7 @@ fn test_another_tenants___entity___is_not_found() {
 fn test_a_failing_store_is_unavailable_with_its_detail_kept() {
     let f = fake_store();
     f.failure = "connection refused";
-    let r = list(fake___feature__(f), "acme", 0, 10);
-    guard let _rows = r else let e = err_of(r) {
+    guard let _rows = list(fake___feature__(f), "acme", 0, 10) else |e| {
         assert(e.why == Why.Unavailable && e.detail == "connection refused");
         return;
     }

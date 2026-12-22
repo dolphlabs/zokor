@@ -88,7 +88,7 @@ c.state.tokens.<span class="tok-function">revoke_subject</span>(user);        <s
 
 <span class="tok-keyword">fn</span> <span class="tok-function">require_user</span>(c: zokor.Ctx[App]) -&gt; <span class="tok-type">opt</span>[http.Response] {
     <span class="tok-keyword">let</span> r: <span class="tok-type">result</span>[Claims, http.Response] = zokor.<span class="tok-function">bearer_claims</span>(c, c.state.jwt);
-    <span class="tok-keyword">guard</span> <span class="tok-keyword">let</span> claims = r <span class="tok-keyword">else</span> <span class="tok-keyword">let</span> deny = <span class="tok-builtin">err_of</span>(r) { <span class="tok-keyword">return</span> <span class="tok-builtin">some</span>(deny); }
+    <span class="tok-keyword">guard</span> <span class="tok-keyword">let</span> claims = r <span class="tok-keyword">else</span> |deny| { <span class="tok-keyword">return</span> <span class="tok-builtin">some</span>(deny); }
     c.<span class="tok-function">set_local</span>(<span class="tok-string">&quot;user_id&quot;</span>, claims.sub);
     <span class="tok-keyword">return</span> <span class="tok-builtin">none</span>;
 }</code></pre></figure>

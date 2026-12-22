@@ -3,8 +3,7 @@
 > Serve a folder of images, styles and scripts from a zokor service with caching, ranges and index pages, and no way out of the folder.
 
 ```slang
-let mr = zokor.files_at("/assets", "./public");
-guard let assets = mr else let e = err_of(mr) { println(e); exit(1); }
+guard let assets = zokor.files_at("/assets", "./public") else |e| { println(e); exit(1); }
 r.files(assets);
 ```
 

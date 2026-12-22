@@ -20,11 +20,11 @@ pub fn mount(r: zokor.Router[app.App]) -> int {
 
 fn create___entity__(c: zokor.Ctx[app.App]) -> http.Response {
     let dr: result[New__Entity__, http.Response] = zokor.dto(c);
-    guard let body = dr else let bad = err_of(dr) {
+    guard let body = dr else |bad| {
         return bad;
     }
     let made = __feature__.create(c.state.__feature__, c.local("tenant_id"), body.title, body.body);
-    guard let n = made else let f = err_of(made) {
+    guard let n = made else |f| {
         return failure(c, f);
     }
     return zokor.created(__entity___json(n).render(), "/__feature__/" + n.id);
@@ -32,7 +32,7 @@ fn create___entity__(c: zokor.Ctx[app.App]) -> http.Response {
 
 fn show___entity__(c: zokor.Ctx[app.App]) -> http.Response {
     let found = __feature__.get(c.state.__feature__, c.local("tenant_id"), c.param("id"));
-    guard let n = found else let f = err_of(found) {
+    guard let n = found else |f| {
         return failure(c, f);
     }
     return zokor.ok_json(__entity___json(n).render());
@@ -46,7 +46,7 @@ fn list___feature__(c: zokor.Ctx[app.App]) -> http.Response {
             [zokor.field("limit", "must be 1-100, with offset 0 or more")], c.request_id);
     }
     let rows = __feature__.list(c.state.__feature__, c.local("tenant_id"), offset, limit);
-    guard let ns = rows else let f = err_of(rows) {
+    guard let ns = rows else |f| {
         return failure(c, f);
     }
     return zokor.ok_json(__feature___json(ns));

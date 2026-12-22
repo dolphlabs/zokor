@@ -5,8 +5,7 @@ api: files_at, Router.files
 ---
 
 ```slang
-let mr = zokor.files_at("/assets", "./public");
-guard let assets = mr else let e = err_of(mr) { println(e); exit(1); }
+guard let assets = zokor.files_at("/assets", "./public") else |e| { println(e); exit(1); }
 r.files(assets);
 ```
 

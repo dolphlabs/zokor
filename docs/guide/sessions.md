@@ -37,8 +37,7 @@ fn login(c: zokor.Ctx[App]) -> http.Response {
 
 ```slang
 fn me(c: zokor.Ctx[App]) -> http.Response {
-    let r = zokor.session_require(c, c.state.sessions);
-    guard let s = r else let denied = err_of(r) { return denied; }
+    guard let s = zokor.session_require(c, c.state.sessions) else |denied| { return denied; }
     return zokor.ok_json(zokor.jobj().set_str("user", s.subject).render());
 }
 ```

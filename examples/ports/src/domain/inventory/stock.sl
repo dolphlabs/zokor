@@ -22,8 +22,7 @@ pub fn key(tenant_id: str, sku: str) -> result[str, str] {
 
 pub fn new_stock(tenant_id: str, sku: str, available: int) -> result[Stock, str] {
     let problems: [str] = [];
-    let checked = key(tenant_id, sku);
-    if let _key = checked {} else let e = err_of(checked) { push(problems, e); }
+    if let _key = key(tenant_id, sku) {} else |e| { push(problems, e); }
     if available < 0 { push(problems, "available must be nonnegative"); }
     if len(problems) > 0 { return err(strings.join(problems, "; ")); }
     return ok(Stock { tenant_id: tenant_id, sku: sku, available: available });

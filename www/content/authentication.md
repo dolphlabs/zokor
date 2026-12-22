@@ -51,7 +51,7 @@ struct Claims { sub: str, role: str, exp: int }
 
 fn require_user(c: zokor.Ctx[App]) -> opt[http.Response] {
     let r: result[Claims, http.Response] = zokor.bearer_claims(c, c.state.jwt);
-    guard let claims = r else let deny = err_of(r) { return some(deny); }
+    guard let claims = r else |deny| { return some(deny); }
     c.set_local("user_id", claims.sub);
     return none;
 }

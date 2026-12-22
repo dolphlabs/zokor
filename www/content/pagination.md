@@ -24,8 +24,8 @@ A `Link` header points to the next page too.
 
 ```slang
 fn list_orders(c: zokor.Ctx[App]) -> http.Response {
-    let pr = zokor.page_of(c, 20, 100);        // 20 by default, 100 at most
-    guard let p = pr else let bad = err_of(pr) { return bad; }
+    // 20 by default, 100 at most.
+    guard let p = zokor.page_of(c, 20, 100) else |bad| { return bad; }
 
     let after = zokor.cursor_parts(p);         // [] on the first page
     // where (created, id) < ($1, $2)

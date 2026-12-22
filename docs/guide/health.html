@@ -61,9 +61,8 @@
 r.<span class="tok-function">ready_check</span>(<span class="tok-string">&quot;db&quot;</span>, db_ready);
 
 <span class="tok-keyword">fn</span> <span class="tok-function">db_ready</span>(s: App) -&gt; <span class="tok-type">result</span>[<span class="tok-type">int</span>, <span class="tok-type">str</span>] {
-    <span class="tok-keyword">let</span> q = s.db.<span class="tok-function">query</span>(<span class="tok-string">&quot;select 1&quot;</span>);
-    <span class="tok-keyword">guard</span> <span class="tok-keyword">let</span> _rows = q <span class="tok-keyword">else</span> <span class="tok-keyword">let</span> e = <span class="tok-builtin">err_of</span>(q) { <span class="tok-keyword">return</span> <span class="tok-builtin">err</span>(<span class="tok-builtin">to_str</span>(e)); }
-    <span class="tok-keyword">return</span> <span class="tok-builtin">ok</span>(<span class="tok-number">0</span>);
+    <span class="tok-comment">// Give up after 0.8 seconds.</span>
+    <span class="tok-keyword">return</span> pg.<span class="tok-function">pool_exec</span>(s.db, <span class="tok-string">&quot;select 1&quot;</span>, <span class="tok-builtin">until_of</span>(time.<span class="tok-function">mono</span>() + <span class="tok-number">800000000</span>));
 }</code></pre></figure>
 <p>That adds two addresses, answering two different questions:</p>
 <div class="table-wrap"><table><thead><tr><th>Address</th><th>Question</th><th>If it fails</th></tr></thead><tbody><tr><td><code>/healthz</code></td><td>Is the process alive?</td><td>Restart it</td></tr><tr><td><code>/readyz</code></td><td>Can it do useful work now?</td><td>Send traffic elsewhere</td></tr></tbody></table></div>

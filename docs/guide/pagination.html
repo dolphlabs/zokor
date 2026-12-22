@@ -66,8 +66,8 @@
 <p>A <code>Link</code> header points to the next page too.</p>
 <h2 id="with-a-cursor">With a cursor<a class="anchor" href="#with-a-cursor" aria-label="Link to this section">#</a></h2>
 <figure class="code plain"><figcaption class="code-head"><span></span><button class="copy" type="button" aria-label="Copy code"><svg viewBox="0 0 20 20" aria-hidden="true"><path class="copy-sheet" d="M7 6.5h7.5a1 1 0 0 1 1 1V16a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V7.5a1 1 0 0 1 1-1ZM4 13V4a1 1 0 0 1 1-1h7"/><path class="copy-tick" d="m4.5 10.5 4 4 7.5-8.5"/></svg></button></figcaption><pre tabindex="0"><code class="language-slang"><span class="tok-keyword">fn</span> <span class="tok-function">list_orders</span>(c: zokor.Ctx[App]) -&gt; http.Response {
-    <span class="tok-keyword">let</span> pr = zokor.<span class="tok-function">page_of</span>(c, <span class="tok-number">20</span>, <span class="tok-number">100</span>);        <span class="tok-comment">// 20 by default, 100 at most</span>
-    <span class="tok-keyword">guard</span> <span class="tok-keyword">let</span> p = pr <span class="tok-keyword">else</span> <span class="tok-keyword">let</span> bad = <span class="tok-builtin">err_of</span>(pr) { <span class="tok-keyword">return</span> bad; }
+    <span class="tok-comment">// 20 by default, 100 at most.</span>
+    <span class="tok-keyword">guard</span> <span class="tok-keyword">let</span> p = zokor.<span class="tok-function">page_of</span>(c, <span class="tok-number">20</span>, <span class="tok-number">100</span>) <span class="tok-keyword">else</span> |bad| { <span class="tok-keyword">return</span> bad; }
 
     <span class="tok-keyword">let</span> after = zokor.<span class="tok-function">cursor_parts</span>(p);         <span class="tok-comment">// [] on the first page</span>
     <span class="tok-comment">// where (created, id) &lt; ($1, $2)</span>

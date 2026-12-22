@@ -9,8 +9,7 @@ pub gc struct Db {
 }
 
 pub fn open(cfg: zokor.Config) -> result[Db, str] {
-    let r = zokor.pg_from_config(cfg);
-    guard let pool = r else let e = err_of(r) {
+    guard let pool = zokor.pg_from_config(cfg) else |e| {
         return err(e);
     }
     return ok(Db { pool: pool });

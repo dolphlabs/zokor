@@ -17,7 +17,7 @@ fn test_memory_seed_collects_invalid_and_duplicate_records() {
     let made = new_store([stock.Stock { tenant_id: "", sku: "bad:sku", available: -1 },
         stock.Stock { tenant_id: "tenant_a", sku: "pen", available: 1 },
         stock.Stock { tenant_id: "tenant_a", sku: "pen", available: 2 }]);
-    guard let _s = made else let e = err_of(made) {
+    guard let _s = made else |e| {
         assert(strings.contains(e, "rows[0]") && strings.contains(e, "duplicate")); return;
     }
     panic("invalid seed accepted");

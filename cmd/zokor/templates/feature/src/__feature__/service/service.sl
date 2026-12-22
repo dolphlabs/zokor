@@ -41,8 +41,7 @@ pub fn create[C](s: __Feature__[C], tenant_id: str, title: str, body: str) -> re
     let make_id = s.new_id;
     let n = domain.__Entity__ { id: make_id(), tenant_id: tenant_id, title: title, body: body };
     let insert = s.store.insert;
-    let r = insert(s.store.context, n);
-    guard let _ok = r else let e = err_of(r) {
+    guard let _ok = insert(s.store.context, n) else |e| {
         return err(failed(Why.Unavailable, e));
     }
     return ok(n);
@@ -50,8 +49,7 @@ pub fn create[C](s: __Feature__[C], tenant_id: str, title: str, body: str) -> re
 
 pub fn get[C](s: __Feature__[C], tenant_id: str, id: str) -> result[domain.__Entity__, Failed] {
     let find = s.store.find;
-    let r = find(s.store.context, tenant_id, id);
-    guard let found = r else let e = err_of(r) {
+    guard let found = find(s.store.context, tenant_id, id) else |e| {
         return err(failed(Why.Unavailable, e));
     }
     guard let n = found else {
@@ -62,8 +60,7 @@ pub fn get[C](s: __Feature__[C], tenant_id: str, id: str) -> result[domain.__Ent
 
 pub fn list[C](s: __Feature__[C], tenant_id: str, offset: int, limit: int) -> result[[domain.__Entity__], Failed] {
     let all = s.store.list;
-    let r = all(s.store.context, tenant_id, offset, limit);
-    guard let rows = r else let e = err_of(r) {
+    guard let rows = all(s.store.context, tenant_id, offset, limit) else |e| {
         return err(failed(Why.Unavailable, e));
     }
     return ok(rows);

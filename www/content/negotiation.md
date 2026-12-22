@@ -9,16 +9,14 @@ api: new_negotiator, negotiate, redirect_to, redirect_checked, redirect_rules
 A browser asks for HTML and a program asks for JSON. List what you can offer once, at startup:
 
 ```slang
-let made = zokor.new_negotiator(["application/json", "text/html"],
-                                zokor.accept_limits());
-guard let formats = made else let e = err_of(made) { println(e); exit(1); }
+guard let formats = zokor.new_negotiator(["application/json", "text/html"],
+    zokor.accept_limits()) else |e| { println(e); exit(1); }
 ```
 
 Keep `formats` in your `App` and let it choose:
 
 ```slang
-let picked = zokor.negotiate(c, c.state.formats);
-guard let media = picked else let bad = err_of(picked) { return bad; }
+guard let media = zokor.negotiate(c, c.state.formats) else |bad| { return bad; }
 
 if media == "text/html" {
     return zokor.html(200, page);

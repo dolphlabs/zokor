@@ -10,8 +10,7 @@ pub fn new_store(rows: [stock.Stock]) -> result[Store, str] {
     let problems: [str] = [];
     let i = 0;
     for row in rows {
-        let made = stock.new_stock(row.tenant_id, row.sku, row.available);
-        guard let checked = made else let e = err_of(made) {
+        guard let checked = stock.new_stock(row.tenant_id, row.sku, row.available) else |e| {
             push(problems, "rows[" + to_str(i) + "]: " + e); i += 1; continue;
         }
         let key = stock.key(checked.tenant_id, checked.sku) ?? "";
@@ -24,8 +23,7 @@ pub fn new_store(rows: [stock.Stock]) -> result[Store, str] {
 }
 
 pub fn lookup(ctx: Store, tenant_id: str, sku: str) -> result[opt[stock.Stock], str] {
-    let checked = stock.key(tenant_id, sku);
-    guard let key = checked else let e = err_of(checked) { return err(e); }
+    guard let key = stock.key(tenant_id, sku) else |e| { return err(e); }
     if !has(ctx.stocks, key) { let absent: opt[stock.Stock] = none; return ok(absent); }
     return ok(some(ctx.stocks[key]));
 }

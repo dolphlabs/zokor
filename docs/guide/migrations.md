@@ -32,11 +32,12 @@ A file can hold several statements, comments and functions. It cannot contain `C
 To apply migrations when the service starts:
 
 ```slang
-let mr = zokor.load_migrations("migrations", zokor.migration_limits());
-guard let files = mr else let e = err_of(mr) { println(e); exit(1); }
+guard let files = zokor.load_migrations("migrations", zokor.migration_limits()) else |e| {
+    println(e); exit(1);
+}
 
-let done = zokor.migrate(db, files, until_of(time.mono() + 60000000000));
-guard let _applied = done else let e = err_of(done) { println(e); exit(1); }
+let deadline = until_of(time.mono() + 60000000000);
+guard let _applied = zokor.migrate(db, files, deadline) else |e| { println(e); exit(1); }
 ```
 
 ## Limits
