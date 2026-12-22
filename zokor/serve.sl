@@ -307,7 +307,7 @@ fn write_deadline(sc: ServerConfig) -> until {
 // The send arena's size, still a literal: it holds one response at a
 // time (reset after every write), and unlike the read side there is
 // no "declared but oversized" shape to refuse -- an oversized dynamic
-// response already falls back to http.write's own slower GC path
+// response already falls back to http.write's own slower heap path
 // (see stdlib/http's own emit/write split) rather than needing a
 // limit here.
 fn response_bytes() -> int {
@@ -958,8 +958,8 @@ fn listen_reuse(port: int) -> result[link, fault] {
 // finding -- root-caused since: it is queueing-delay collapse from
 // driving more concurrent connections than this benchmark machine's
 // real capacity for that path, not a bug in the accept loop, the
-// router, or the GC (SLANG_GC_STAT during the same load: pauses topped
-// out under 8ms; nowhere near the hundreds-of-ms tail observed).
+// router, or slang's memory system (it had a collector then, whose
+// pauses topped out under 8ms; nowhere near the hundreds-of-ms tail).
 // `wrk -c{8,16,32,50}` on the same box+binary: p99 1.2ms / 2.5ms /
 // 30ms / ~900ms -- a saturation cliff, not a step function, and Go's
 // net/http and Fiber stay clean at this repo's usual c=50 on the same
