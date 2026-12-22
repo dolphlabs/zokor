@@ -1,7 +1,7 @@
 // What `r.etags()` costs per request, in process (r.serve, no socket):
 // a GET of a SIZE-byte body through a router without it, with it, and
 // with it answering a matching If-None-Match. MODE=plain|etag|hit,
-// SIZE=bytes. Prints ns per request; SLANG_GC_STAT=1 adds allocations.
+// SIZE=bytes. Prints ns per request.
 //
 //     for m in plain etag hit; do MODE=$m SIZE=1024 ./conditional_bench; done
 import "http";
