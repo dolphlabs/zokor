@@ -1,3 +1,4 @@
+import hashlib
 import json
 import re
 import unittest
@@ -172,6 +173,29 @@ class SearchMetadataTests(unittest.TestCase):
                         for path in (source, target)]
             self.assertNotIn(old, self.files, "%s still exists" % source)
             self.assertIn(new, self.files, target)
+
+    def test_styles_scripts_and_icons_carry_the_version_of_their_content(self):
+        for path, source in self.files.items():
+            if not path.endswith(".html"):
+                continue
+            parser = ResourceLinks()
+            parser.feed(source)
+            found = set()
+            for url in parser.urls:
+                target = urlsplit(url)
+                if target.netloc or not re.search(
+                        r"\.(css|js|svg|png)$", target.path):
+                    continue
+                name = re.sub(r"^(\.{0,2}/)+", "", target.path)
+                content = self.files[name]
+                if isinstance(content, str):
+                    content = content.encode("utf-8")
+                self.assertEqual(
+                    target.query,
+                    "v=" + hashlib.sha256(content).hexdigest()[:10],
+                    "%s -> %s" % (path, url))
+                found.add(name)
+            self.assertLessEqual({"style.css", "app.js"}, found, path)
 
     def test_the_readme_links_to_pages_that_exist(self):
         readme = (ROOT / "README.md").read_text(encoding="utf-8")
