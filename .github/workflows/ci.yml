@@ -32,10 +32,11 @@ jobs:
     name: ${{ matrix.part }} (${{ matrix.name }})
     strategy:
       fail-fast: false        # one platform failing must not hide the others
-      # Each platform's checks run as three jobs side by side. An optimized
+      # Each platform's checks run as four jobs side by side. An optimized
       # build of a zokor program takes 80-100 s on the Linux runners (18 s on
       # an M1), and one after another the builds outran every step's limit.
-      #   tests   the package tests
+      #   tests   every package's suite
+      #   focused the WebSocket, Socket.IO and TLS tests alone, and ASan
       #   cli     the examples, the CLI and the projects it generates
       #   guide   the agent guide's programs and the API reference
       matrix:
@@ -43,7 +44,7 @@ jobs:
         # runners do not pick up every job (2026-12-22). To put it back, add
         # macos-arm64 to this list and restore its entry below.
         name: [linux-x86_64, linux-arm64]
-        part: [tests, cli, guide]
+        part: [tests, focused, cli, guide]
         include:
           - name: linux-x86_64
             runner: ubuntu-24.04
@@ -137,7 +138,17 @@ jobs:
           TMPDIR: ${{ runner.temp }}/slangtest
         run: |
           mkdir -p "$TMPDIR"
-          make test SLANGC="$SLANGC" TESTFLAGS="-v --keep"
+          make test-packages SLANGC="$SLANGC" TESTFLAGS="-v --keep"
+
+      # Four builds of the suite, one after another.
+      - name: Focused tests and ASan
+        if: matrix.part == 'focused'
+        timeout-minutes: 40
+        env:
+          TMPDIR: ${{ runner.temp }}/slangtest
+        run: |
+          mkdir -p "$TMPDIR"
+          make test-focused SLANGC="$SLANGC" TESTFLAGS="-v --keep"
 
       - name: Save frame guards
         if: always() && matrix.part == 'tests'
@@ -147,10 +158,10 @@ jobs:
           key: frames-${{ matrix.name }}-${{ github.sha }}
 
       - name: Keep the test runners of a failed run
-        if: failure() && matrix.part == 'tests'
+        if: failure() && (matrix.part == 'tests' || matrix.part == 'focused')
         uses: actions/upload-artifact@v4
         with:
-          name: test-runners-${{ matrix.name }}
+          name: test-runners-${{ matrix.part }}-${{ matrix.name }}
           path: ${{ runner.temp }}/slangtest
           retention-days: 14
 
