@@ -127,12 +127,13 @@ fn test_span_names_the_route_pattern_never_the_path() {
     let c = ot_collector(200);
     let e = ot_exporter(c.url);
     let r = ot_router(e, 1.0);
-    r.serve(get_request("/orgs/secret-tenant-7?token=abc").build());
+    // Not a value like "abc": the body holds random hex ids, which can spell it.
+    r.serve(get_request("/orgs/secret-tenant-7?token=hush-hush").build());
     assert(e.flush(2 * timez.SECOND));
     let body = ot_seen(c);
     assert(contains(body, "GET /orgs/:id"));
     assert(!contains(body, "secret-tenant-7"));
-    assert(!contains(body, "abc"));
+    assert(!contains(body, "hush"));
 }
 
 fn test_span_marks_a_server_error_failed_and_a_good_one_not() {
