@@ -1,0 +1,12 @@
+/guide/start /guide/first-service 301
+/guide/start.md /guide/first-service.md 301
+/guide/http /guide/routing 301
+/guide/http.md /guide/routing.md 301
+/guide/data /guide/postgres 301
+/guide/data.md /guide/postgres.md 301
+/guide/operations /guide/server 301
+/guide/operations.md /guide/server.md 301
+/guide/realtime /guide/websockets 301
+/guide/realtime.md /guide/websockets.md 301
+/guide/architecture /guide/project-layout 301
+/guide/architecture.md /guide/project-layout.md 301

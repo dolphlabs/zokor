@@ -1,12 +1,8 @@
 # Chat service
 
-> A Slang chat service using Zokor, with WebSocket and Socket.IO clients connected to the same room.
+> One chat room shared by WebSocket and Socket.IO clients, with names, joining, leaving and replies.
 
-# Chat service
-
-A chat service: the same room for WebSocket clients and socket.io clients, on one server.
-
-Run from the repository root: `make example-chat`.
+Run it from the repository's root: `make example-chat`.
 
 ## `examples/chat/main.sl`
 

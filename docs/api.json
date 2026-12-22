@@ -171,16 +171,28 @@
           "description": "Own a copy of supplied values, with no process-state reads: useful for fakes."
         },
         {
-          "signature": "default_env_path() -> str { return \".env\"; } // Base .env, then .env.<profile>, then one environment snapshot. pub fn load_config() -> Config { return load_config_with(config_load()); } // Explicit dev/test/prod overrides ZOKOR_PROFILE for file selection. pub fn load_config_profile(profile: str) -> Config",
+          "signature": "default_env_path() -> str",
           "description": ""
+        },
+        {
+          "signature": "load_config() -> Config",
+          "description": "Base .env, then .env.<profile>, then one environment snapshot."
+        },
+        {
+          "signature": "load_config_profile(profile: str) -> Config",
+          "description": "Explicit dev/test/prod overrides ZOKOR_PROFILE for file selection."
         },
         {
           "signature": "load_config_with(options: ConfigLoad) -> Config",
           "description": ""
         },
         {
-          "signature": "load_config_from(path: str) -> Config { return load_config_file(path, config_load().max_file_bytes); } pub fn load_config_file(path: str, max_file_bytes: int) -> Config",
+          "signature": "load_config_from(path: str) -> Config",
           "description": "Load one explicit file, then apply the captured environment; no profile overlay."
+        },
+        {
+          "signature": "load_config_file(path: str, max_file_bytes: int) -> Config",
+          "description": ""
         },
         {
           "signature": "get(c: Config, key: str) -> opt[str]",
@@ -1143,8 +1155,12 @@
           "description": ""
         },
         {
-          "signature": "max_recipients() -> int { return 100; } pub fn new_mail(to: str, subject: str, text: str) -> Mail",
+          "signature": "max_recipients() -> int",
           "description": "The most envelope recipients one mail may have: the number every server must accept (RFC 5321 4.5.3.1.8)."
+        },
+        {
+          "signature": "new_mail(to: str, subject: str, text: str) -> Mail",
+          "description": ""
         },
         {
           "signature": "Mail.attach(filename: str, content_type: str, data: bytes) -> Mail",
@@ -2767,6 +2783,22 @@
         {
           "signature": "traced_logger(log: Logger, ctx: TraceContext) -> TraceLogger",
           "description": "Bind application records to a validated trace id."
+        },
+        {
+          "signature": "TraceLogger.debug(context: str, message: str)",
+          "description": ""
+        },
+        {
+          "signature": "TraceLogger.log(context: str, message: str)",
+          "description": ""
+        },
+        {
+          "signature": "TraceLogger.warn(context: str, message: str)",
+          "description": ""
+        },
+        {
+          "signature": "TraceLogger.error(context: str, message: str)",
+          "description": ""
         }
       ]
     },

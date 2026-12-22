@@ -5,7 +5,7 @@ import xml.etree.ElementTree as ET
 from html.parser import HTMLParser
 from urllib.parse import urljoin, urlsplit
 
-from www.build import ROOT, build_files
+from www.build import ROOT, WWW, build_files
 
 
 class ResourceLinks(HTMLParser):
@@ -23,9 +23,10 @@ class SearchMetadataTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.files = build_files()
+        # 404.html is served for any address, so it has no address of its own.
         cls.pages = {
             path: content for path, content in cls.files.items()
-            if path.endswith(".html")
+            if path.endswith(".html") and path != "404.html"
         }
 
     def test_html_pages_have_unique_search_metadata(self):
@@ -81,8 +82,8 @@ class SearchMetadataTests(unittest.TestCase):
         homepage = self.pages["index.html"]
         examples = self.pages["examples/index.html"]
         self.assertIn('<a class="brand" href="./">', homepage)
-        self.assertIn('href="guide/start"', homepage)
-        self.assertIn('href="api/"', homepage)
+        self.assertIn('href="guide/first-service"', homepage)
+        self.assertIn('href="./api/"', homepage)
         self.assertIn('href="../examples/hello"', examples)
         sitemap = ET.fromstring(self.files["sitemap.xml"])
         namespace = {"s": "http://www.sitemaps.org/schemas/sitemap/0.9"}
@@ -112,20 +113,82 @@ class SearchMetadataTests(unittest.TestCase):
                 exists = route in self.files or (ROOT / "docs" / route).is_file()
                 self.assertTrue(exists, "%s -> %s (%s)" % (path, target, route))
 
-    def test_section_links_land_on_the_guide_page_that_holds_them(self):
-        ids = {path: set(re.findall(r'id="([^"]+)"', source))
+    def test_section_links_land_on_a_section(self):
+        ids = {path: set(re.findall(r'\sid="([^"]+)"', source))
                for path, source in self.pages.items()}
         checked = 0
         for path, source in self.pages.items():
-            if not path.startswith("guide/"):
-                continue
-            for href in re.findall(r'href="([^"]*guide/[a-z]+#[^"]+)"', source):
-                page, _, fragment = href.rpartition("/")[2].partition("#")
-                target = "guide/%s.html" % page
-                self.assertIn(fragment, ids.get(target, set()),
+            canonical = re.search(
+                r'<link rel="canonical" href="(.*?)">', source).group(1)
+            parser = ResourceLinks()
+            parser.feed(source)
+            for href in parser.urls:
+                target = urlsplit(urljoin(canonical, href))
+                if (target.netloc != "zokor.dolphlabs.com" or
+                        not target.fragment):
+                    continue
+                route = target.path.lstrip("/")
+                if not route or route.endswith("/"):
+                    route += "index.html"
+                elif route + ".html" in self.pages:
+                    route += ".html"
+                self.assertIn(target.fragment, ids.get(route, set()),
                               "%s -> %s" % (path, href))
                 checked += 1
-        self.assertGreater(checked, 0)
+        self.assertGreater(checked, 500)
+
+    def test_search_results_open_pages_and_sections_that_exist(self):
+        ids = {path: set(re.findall(r'\sid="([^"]+)"', source))
+               for path, source in self.pages.items()}
+        entries = json.loads(self.files["search.json"])
+        self.assertGreater(len(entries), 500)
+        for entry in entries:
+            page, _, fragment = entry["u"].partition("#")
+            route = (page + "index.html" if not page or page.endswith("/")
+                     else page + ".html")
+            self.assertIn(route, self.pages, entry["u"])
+            if fragment:
+                self.assertIn(fragment, ids[route], entry["u"])
+
+    def test_docs_name_only_symbols_the_framework_has(self):
+        api = (ROOT / "docs" / "api.txt").read_text(encoding="utf-8")
+        for page in sorted((WWW / "content").glob("*.md")):
+            text = page.read_text(encoding="utf-8")
+            for name in set(re.findall(r"\bzokor\.([a-zA-Z_]\w*)", text)):
+                if name in ("dolphlabs", "project", "json"):
+                    continue
+                self.assertRegex(api, r"\b%s\b" % re.escape(name),
+                                 "%s names zokor.%s" % (page.name, name))
+
+    def test_old_guide_addresses_redirect_to_pages(self):
+        rules = [line.split() for line in
+                 self.files["_redirects"].splitlines()
+                 if line and not line.startswith("#")]
+        self.assertGreaterEqual(len(rules), 6)
+        for source, target, status in rules:
+            self.assertEqual(status, "301")
+            old, new = [path.lstrip("/") if path.endswith(".md")
+                        else path.lstrip("/") + ".html"
+                        for path in (source, target)]
+            self.assertNotIn(old, self.files, "%s still exists" % source)
+            self.assertIn(new, self.files, target)
+
+    def test_the_readme_links_to_pages_that_exist(self):
+        readme = (ROOT / "README.md").read_text(encoding="utf-8")
+        links = re.findall(
+            r"https://zokor\.dolphlabs\.com/([\w/-]+)", readme)
+        self.assertGreater(len(links), 10)
+        for link in links:
+            route = link + ("index.html" if link.endswith("/") else ".html")
+            self.assertIn(route, self.pages, link)
+
+    def test_the_not_found_page_works_at_any_depth(self):
+        page = self.files["404.html"]
+        self.assertIn('<meta name="robots" content="noindex">', page)
+        parser = ResourceLinks()
+        parser.feed(page)
+        for url in parser.urls:
+            self.assertRegex(url, r"^(/|https://|#)", url)
 
     def test_machine_readable_alternates_are_available_but_not_indexed(self):
         headers = self.files["_headers"]

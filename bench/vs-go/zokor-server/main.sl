@@ -63,7 +63,7 @@ println("zokor bench listening on :" + to_str(port));
 // The Go servers it is compared with log nothing (Fiber's logger is
 // opt-in middleware), so zokor's request log is off here too: this
 // measures the framework, not log I/O. The log's own cost is measured
-// on its own (README, "Logging").
+// on its own (zokor.dolphlabs.com/guide/logging).
 let sc = zokor.default_server_config();
 sc.logger = zokor.no_logger();
 // BENCH_MINIMAL=1 also drops the request id and the security headers,

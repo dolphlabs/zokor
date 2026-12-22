@@ -17,10 +17,8 @@ reads:
 name app
 version 0.1.0
 
-pkg zokor git https://github.com/dolphlabs/zokor tag v0.2.0 dir zokor
+pkg zokor git https://github.com/dolphlabs/zokor tag v0.3.3 dir zokor
 ```
-
-(Until `v0.2.0` is tagged: `tag v0.1.0 dir src`.)
 
 Then run `slangc get` in `app/`. Programs import the package with
 `import "zokor";`.
@@ -1064,4 +1062,4 @@ slang itself (each one cost benchmark agents several turns):
   32-bit): write `60000000000`. Durations here are int nanoseconds.
 - The package cache (`~/.cache/slang/pkg/zokor/sha256:<64 hex>/zokor`) is
   easy to mistype and expensive to read: use api.txt. (Newer `slangc get`
-  prints a typeable `.../pkg/zokor/v0.2.0/zokor`.)
+  prints a typeable `.../pkg/zokor/v0.3.3/zokor`.)

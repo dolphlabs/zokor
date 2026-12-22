@@ -1,12 +1,8 @@
 # Hello service
 
-> A minimal Slang HTTP service built with Zokor. See how to configure the server, register a route, and return a JSON response.
+> Routes, settings, errors, request bodies and uploads in one file, with a small client that calls each of them.
 
-# Hello service
-
-A zokor service.
-
-Run from the repository root: `make example`.
+Run it from the repository's root: `make example`.
 
 ## `examples/hello/main.sl`
 
@@ -198,7 +194,7 @@ r.after(count);
 // A real service calls it and nothing else -- the spawn here is only so
 // this file can also play the client below.
 //
-// It would also log every request (README, "Logging"). The client below
+// It would also log every request (zokor.dolphlabs.com/guide/logging). The client below
 // prints each exchange itself and the program ends the moment it is done,
 // so this demo turns the log off rather than interleave the two; a real
 // service keeps it.

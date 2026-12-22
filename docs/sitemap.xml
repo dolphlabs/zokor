@@ -4,28 +4,130 @@
     <loc>https://zokor.dolphlabs.com/</loc>
   </url>
   <url>
-    <loc>https://zokor.dolphlabs.com/guide/start</loc>
+    <loc>https://zokor.dolphlabs.com/guide/what-is-zokor</loc>
+  </url>
+  <url>
+    <loc>https://zokor.dolphlabs.com/guide/install</loc>
+  </url>
+  <url>
+    <loc>https://zokor.dolphlabs.com/guide/first-service</loc>
+  </url>
+  <url>
+    <loc>https://zokor.dolphlabs.com/guide/project-layout</loc>
+  </url>
+  <url>
+    <loc>https://zokor.dolphlabs.com/guide/routing</loc>
+  </url>
+  <url>
+    <loc>https://zokor.dolphlabs.com/guide/handlers</loc>
+  </url>
+  <url>
+    <loc>https://zokor.dolphlabs.com/guide/middleware</loc>
+  </url>
+  <url>
+    <loc>https://zokor.dolphlabs.com/guide/errors</loc>
+  </url>
+  <url>
+    <loc>https://zokor.dolphlabs.com/guide/validation</loc>
+  </url>
+  <url>
+    <loc>https://zokor.dolphlabs.com/guide/configuration</loc>
+  </url>
+  <url>
+    <loc>https://zokor.dolphlabs.com/guide/testing</loc>
+  </url>
+  <url>
+    <loc>https://zokor.dolphlabs.com/guide/authentication</loc>
+  </url>
+  <url>
+    <loc>https://zokor.dolphlabs.com/guide/sessions</loc>
+  </url>
+  <url>
+    <loc>https://zokor.dolphlabs.com/guide/oauth</loc>
+  </url>
+  <url>
+    <loc>https://zokor.dolphlabs.com/guide/rate-limits</loc>
+  </url>
+  <url>
+    <loc>https://zokor.dolphlabs.com/guide/postgres</loc>
+  </url>
+  <url>
+    <loc>https://zokor.dolphlabs.com/guide/migrations</loc>
+  </url>
+  <url>
+    <loc>https://zokor.dolphlabs.com/guide/redis</loc>
+  </url>
+  <url>
+    <loc>https://zokor.dolphlabs.com/guide/jobs</loc>
+  </url>
+  <url>
+    <loc>https://zokor.dolphlabs.com/guide/mail</loc>
+  </url>
+  <url>
+    <loc>https://zokor.dolphlabs.com/guide/uploads</loc>
+  </url>
+  <url>
+    <loc>https://zokor.dolphlabs.com/guide/static-files</loc>
+  </url>
+  <url>
+    <loc>https://zokor.dolphlabs.com/guide/cookies</loc>
+  </url>
+  <url>
+    <loc>https://zokor.dolphlabs.com/guide/caching</loc>
+  </url>
+  <url>
+    <loc>https://zokor.dolphlabs.com/guide/pagination</loc>
+  </url>
+  <url>
+    <loc>https://zokor.dolphlabs.com/guide/idempotency</loc>
+  </url>
+  <url>
+    <loc>https://zokor.dolphlabs.com/guide/browser-security</loc>
+  </url>
+  <url>
+    <loc>https://zokor.dolphlabs.com/guide/negotiation</loc>
+  </url>
+  <url>
+    <loc>https://zokor.dolphlabs.com/guide/websockets</loc>
+  </url>
+  <url>
+    <loc>https://zokor.dolphlabs.com/guide/socket-io</loc>
+  </url>
+  <url>
+    <loc>https://zokor.dolphlabs.com/guide/server</loc>
+  </url>
+  <url>
+    <loc>https://zokor.dolphlabs.com/guide/logging</loc>
+  </url>
+  <url>
+    <loc>https://zokor.dolphlabs.com/guide/health</loc>
+  </url>
+  <url>
+    <loc>https://zokor.dolphlabs.com/guide/metrics</loc>
+  </url>
+  <url>
+    <loc>https://zokor.dolphlabs.com/guide/tracing</loc>
+  </url>
+  <url>
+    <loc>https://zokor.dolphlabs.com/guide/openapi</loc>
   </url>
   <url>
     <loc>https://zokor.dolphlabs.com/guide/cli</loc>
   </url>
   <url>
-    <loc>https://zokor.dolphlabs.com/guide/http</loc>
+    <loc>https://zokor.dolphlabs.com/guide/settings</loc>
   </url>
   <url>
-    <loc>https://zokor.dolphlabs.com/guide/data</loc>
+    <loc>https://zokor.dolphlabs.com/guide/ports-and-fakes</loc>
   </url>
   <url>
-    <loc>https://zokor.dolphlabs.com/guide/operations</loc>
-  </url>
-  <url>
-    <loc>https://zokor.dolphlabs.com/guide/realtime</loc>
-  </url>
-  <url>
-    <loc>https://zokor.dolphlabs.com/guide/architecture</loc>
+    <loc>https://zokor.dolphlabs.com/guide/agents</loc>
   </url>
   <url>
     <loc>https://zokor.dolphlabs.com/api/</loc>
+  </url>
+  <url>
+    <loc>https://zokor.dolphlabs.com/examples/</loc>
   </url>
   <url>
     <loc>https://zokor.dolphlabs.com/examples/hello</loc>
@@ -35,8 +137,5 @@
   </url>
   <url>
     <loc>https://zokor.dolphlabs.com/examples/ports</loc>
-  </url>
-  <url>
-    <loc>https://zokor.dolphlabs.com/examples/</loc>
   </url>
 </urlset>

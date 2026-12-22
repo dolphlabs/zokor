@@ -18,7 +18,8 @@ Conduct](CODE_OF_CONDUCT.md). To report a security problem, read
 ## Build and test
 
 zokor is a slang package, so you need `slangc`. zokor tracks slang's `main`
-branch (see *Requirements* in the README for what a release must contain):
+branch; the oldest release it builds with is on the site's
+[Install](https://zokor.dolphlabs.com/guide/install) page:
 
 ```sh
 git clone https://github.com/dolphlabs/slang && cd slang
@@ -34,7 +35,8 @@ slangc get               # fetch the pinned packages (jwt)
 make test                # every package's suite
 make check               # what CI runs: tests, examples, the guide's
                          # snippets, API/site freshness and the CLI
-make docs                # build the static site in docs/
+make docs                # build the website in docs/ from www/
+make demo                # record the homepage's demo answers again
 make docs-check          # check that generated pages are current
 ```
 
@@ -70,7 +72,8 @@ once produce failures that are not real.
 - **The agent guide stays true.** `docs/llms-small.txt` is what an agent
   copies verbatim; every ```slang block in it must compile and run
   (`make snippets`).
-- **Behaviour changes update the README** section they belong to, and
+- **Behaviour changes update the documentation page** they belong to (see
+  *The website* below), and
   `todo.md`: tick what landed, with a line on what is not done.
 
 Changes that touch the serve loop, TLS, WebSockets or anything with tasks
@@ -78,6 +81,28 @@ and channels should be run on Linux and macOS. Continuous integration runs
 Linux x86_64 and arm64 on every pull request, or on a branch with
 `gh workflow run ci.yml --ref <branch>`; its macOS jobs are off for now, so
 run `make check` on a Mac if you have one.
+
+## The website
+
+https://zokor.dolphlabs.com is built from `www/` into `docs/`, which is
+committed and served as it is. `make docs` builds it with Python's standard
+library; there is nothing to install.
+
+| | |
+|---|---|
+| `www/content/*.md` | the documentation, one topic a page; `nav.txt` is the order |
+| `www/theme/` | the page layouts, styles and scripts |
+| `www/art/` | the zokor and the icons, as SVG |
+| `www/demo/` | the service behind the homepage's demos, and its recorded answers |
+
+Write for someone who has never seen zokor: say what a thing is for, show the
+code, then the details. Link to another page as `[Errors](errors.md)`; the
+tests follow every link and look up every `zokor.` name. Mark a block that is a
+whole program ```` ```slang runs ```` and `make snippets` compiles it. The
+tutorial is built and tested the same way.
+
+To look at your change, run `make docs` and `python3 -m http.server -d docs`
+(add `.html` to addresses there; the real host does that for you).
 
 ## Workflow
 

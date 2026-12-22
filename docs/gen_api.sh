@@ -91,6 +91,8 @@ HEAD
         }
         /^[ \t]*pub fn / {
             sig = trim($0); fdoc = doc
+            # a whole function on one line ends its signature at its body
+            if (sig ~ /\}$/) sub(/ *\{.*\}$/, " {", sig)
             if (sig ~ /\{$/) finish_sig(); else mode = "sig"
             next
         }

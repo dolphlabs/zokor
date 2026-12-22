@@ -3,3 +3,5 @@ bin/
 *.o
 main
 .snip_check/
+.site_check/
+__pycache__/

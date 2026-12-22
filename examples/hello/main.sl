@@ -185,7 +185,7 @@ r.after(count);
 // A real service calls it and nothing else -- the spawn here is only so
 // this file can also play the client below.
 //
-// It would also log every request (README, "Logging"). The client below
+// It would also log every request (zokor.dolphlabs.com/guide/logging). The client below
 // prints each exchange itself and the program ends the moment it is done,
 // so this demo turns the log off rather than interleave the two; a real
 // service keeps it.

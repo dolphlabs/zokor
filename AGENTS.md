@@ -18,7 +18,9 @@ to enforce, so the framework follows them first.
 - `zokor/internal/*` holds pure logic: no sockets, no clock, no
   environment. Everything there is directly testable and is where the
   hot paths live.
-- `examples/*` and `docs/` are not part of the package.
+- `examples/*`, `docs/` and `www/` are not part of the package. `docs/` is the
+  website `make docs` builds from `www/`: edit `www/content/*.md`, never
+  `docs/guide`.
 
 ## Rules
 

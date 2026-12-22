@@ -1,12 +1,8 @@
 # Ports and fakes
 
-> A runnable Slang example showing how to isolate dependencies behind ports and test Zokor services with fakes.
+> A stock service that keeps its rules apart from its storage, so tests can swap the database for a fake.
 
-# Ports and fakes
-
-The example source files are shown below.
-
-Run from the repository root: `make example-ports`.
+Run it from the repository's root: `make example-ports`.
 
 ## `examples/ports/src/application/inventory/ports.sl`
 

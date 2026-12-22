@@ -1,114 +1,257 @@
 <!doctype html>
-<html lang="en" data-theme="auto">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Zokor: Backend Framework for Slang</title>
-<meta name="description" content="Zokor is a backend framework for Slang, with routing, middleware, configuration, validation, database helpers, background jobs, and HTTP APIs.">
+<meta name="description" content="Zokor is a backend framework for Slang, with routing, sign-in, validation, Postgres, background jobs, WebSockets and metrics that work together.">
 <meta name="author" content="Dolphlabs">
+<meta name="theme-color" content="#FFB51F">
 <meta property="og:site_name" content="Zokor">
 <meta property="og:title" content="Zokor: Backend Framework for Slang">
-<meta property="og:description" content="Zokor is a backend framework for Slang, with routing, middleware, configuration, validation, database helpers, background jobs, and HTTP APIs.">
+<meta property="og:description" content="Zokor is a backend framework for Slang, with routing, sign-in, validation, Postgres, background jobs, WebSockets and metrics that work together.">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://zokor.dolphlabs.com/">
 <meta property="og:locale" content="en_US">
+<meta property="og:image" content="https://zokor.dolphlabs.com/assets/zokor-card-1200x630.jpg">
+<meta property="og:image:alt" content="The zokor, a marigold burrowing animal with big claws, beside the words: zokor, a backend framework for slang">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Zokor: Backend Framework for Slang">
-<meta name="twitter:description" content="Zokor is a backend framework for Slang, with routing, middleware, configuration, validation, database helpers, background jobs, and HTTP APIs.">
+<meta name="twitter:description" content="Zokor is a backend framework for Slang, with routing, sign-in, validation, Postgres, background jobs, WebSockets and metrics that work together.">
+<meta name="twitter:image" content="https://zokor.dolphlabs.com/assets/zokor-card-1200x630.jpg">
+<link rel="alternate" type="text/plain" href="./llms.txt" title="llms.txt">
+<link rel="icon" type="image/svg+xml" href="./assets/zokor.svg">
+<link rel="icon" type="image/png" sizes="64x64" href="./assets/zokor-icon-64.png">
+<link rel="apple-touch-icon" href="./assets/zokor-icon-180.png">
+<link rel="preload" href="./assets/fonts/figtree.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="./assets/fonts/bagel-fat-one.woff2" as="font" type="font/woff2" crossorigin>
+<script>try{var t=localStorage.getItem("zokor-theme");if(t==="dark"||t==="light")document.documentElement.dataset.theme=t}catch(e){}document.documentElement.classList.add("js")</script>
+<link rel="stylesheet" href="./style.css">
+<link rel="stylesheet" href="./home.css">
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebSite","@id":"https://zokor.dolphlabs.com/#website","url":"https://zokor.dolphlabs.com/","name":"Zokor","inLanguage":"en"},{"@type":"SoftwareSourceCode","@id":"https://zokor.dolphlabs.com/#software","url":"https://zokor.dolphlabs.com/","name":"Zokor","description":"Zokor is a backend framework for Slang, with routing, sign-in, validation, Postgres, background jobs, WebSockets and metrics that work together.","codeRepository":"https://github.com/dolphlabs/zokor","programmingLanguage":"Slang","maintainer":{"@type":"Organization","name":"Dolphlabs","url":"https://dolphlabs.com/"}}]}</script>
 <link rel="canonical" href="https://zokor.dolphlabs.com/">
 <link rel="alternate" type="text/markdown" href="./index.md" title="Markdown">
-<link rel="alternate" type="text/plain" href="./llms.txt" title="llms.txt">
-<link rel="stylesheet" href="./style.css">
-<link rel="icon" type="image/png" sizes="64x64" href="./assets/zokor-icon-64.png">
-<meta property="og:image" content="https://zokor.dolphlabs.com/assets/zokor-card-1200x630.jpg"><meta property="og:image:alt" content="Zokor, a backend framework for Slang"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:image" content="https://zokor.dolphlabs.com/assets/zokor-card-1200x630.jpg"><meta name="twitter:image:alt" content="Zokor, a backend framework for Slang"><script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebSite","@id":"https://zokor.dolphlabs.com/#website","url":"https://zokor.dolphlabs.com/","name":"Zokor","inLanguage":"en"},{"@type":"SoftwareSourceCode","@id":"https://zokor.dolphlabs.com/#software","url":"https://zokor.dolphlabs.com/","name":"Zokor","description":"Zokor is a backend framework for Slang, with routing, middleware, configuration, validation, database helpers, background jobs, and HTTP APIs.","codeRepository":"https://github.com/dolphlabs/zokor","programmingLanguage":"Slang","maintainer":{"@type":"Organization","name":"Dolphlabs","url":"https://dolphlabs.com/"}}]}</script>
 </head>
-<body>
+<body class="home" data-root="./">
 <a class="skip" href="#main">Skip to content</a>
 <header class="topbar">
-  <a class="brand" href="./">
-    <img src="./assets/zokor-header-256.png" width="40" height="40" alt="">
-    <span>zokor</span>
-  </a>
-  <button id="navtoggle" class="navtoggle" type="button" aria-label="Toggle navigation"
-          aria-expanded="false" aria-controls="mainnav">
-    <span></span><span></span><span></span>
+  <button class="icon-button menu" id="menu" type="button" aria-label="Open the page list" aria-expanded="false" aria-controls="side">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h10"/></svg>
   </button>
-  <nav class="mainnav" id="mainnav" aria-label="Main navigation"><a href="./" class="active" aria-current="page">Home</a><a href="./guide/start">Start</a><a href="./api/">API</a><a href="./examples/">Examples</a></nav>
+  <a class="brand" href="./" aria-label="zokor, home"><svg xmlns="http://www.w3.org/2000/svg" viewBox="16 12 268 268" aria-hidden="true"><defs><clipPath id="zm"><path d="M150 20 C216 20 256 74 258 146 C259 190 246 214 214 214 L86 214 C54 214 41 190 42 146 C44 74 84 20 150 20Z"/></clipPath></defs><path d="M150 20 C216 20 256 74 258 146 C259 190 246 214 214 214 L86 214 C54 214 41 190 42 146 C44 74 84 20 150 20Z" fill="#FFB51F"/><g clip-path="url(#zm)"><path d="M276 60 C262 150 236 196 130 212 L300 240Z" fill="#F0930C" opacity=".5"/><path d="M70 112 C78 76 101 52 132 45" fill="none" stroke="#FFD568" stroke-width="16" stroke-linecap="round"/></g><g transform="translate(150 102) scale(1.24)"><g class="z-face" transform="translate(0 0)"><g fill="#FF7E8F" opacity=".5"><ellipse cx="-58" cy="24" rx="14" ry="9"/><ellipse cx="58" cy="24" rx="14" ry="9"/></g><path d="M-15 36 H15 V54 a8 8 0 0 1 -8 8 H-7 a8 8 0 0 1 -8 -8Z" fill="#fff"/><path d="M0 40 V61" stroke="#EBC98C" stroke-width="3"/><path d="M0 2 C22 2 45 12 45 28 C45 41 31 46 18 46 C9 46 4 43 0 39 C-4 43 -9 46 -18 46 C-31 46 -45 41 -45 28 C-45 12 -22 2 0 2Z" fill="#FFF0CC"/><g class="z-nose"><path d="M0 -12 C18 -12 28 -4 28 7 C28 19 13 26 0 26 C-13 26 -28 19 -28 7 C-28 -4 -18 -12 0 -12Z" fill="#FF7E8F"/><ellipse cx="-10" cy="-2" rx="9" ry="4.5" fill="#fff" opacity=".6" transform="rotate(-14 -10 -2)"/></g><g class="z-eyes"><g class="z-eye"><circle cx="-43" cy="-6" r="8.5" fill="#241A2E"/><circle cx="-40.4" cy="-9" r="2.8" fill="#fff"/></g><g class="z-eye"><circle cx="43" cy="-6" r="8.5" fill="#241A2E"/><circle cx="45.4" cy="-9" r="2.6" fill="#fff"/></g></g></g></g><g transform="translate(80 196) rotate(188) scale(1.06)"><path d="M-27.5 6 C-29.5 -23.40 -34 -50 -27 -52 C-20 -50 -8.5 -23.40 -10.5 6Z" fill="#FFF1CF"/><path d="M-16.96 6 C-15.6 -20.8 -26 -40 -27 -52 C-20 -50 -8.5 -23.40 -10.5 6Z" fill="#EBC98C"/><path d="M10.5 6 C8.5 -23.40 20 -50 27 -52 C34 -50 29.5 -23.40 27.5 6Z" fill="#FFF1CF"/><path d="M21.04 6 C22.4 -20.8 28 -40 27 -52 C34 -50 29.5 -23.40 27.5 6Z" fill="#EBC98C"/><path d="M-9.0 6 C-11.0 -27.90 -7 -60 0 -62 C7 -60 11.0 -27.90 9.0 6Z" fill="#FFF1CF"/><path d="M2.16 6 C3.6 -24.8 1 -50 0 -62 C7 -60 11.0 -27.90 9.0 6Z" fill="#EBC98C"/><path d="M-32 -6 C-32 -24 -18 -29 0 -29 C18 -29 32 -24 32 -6 C32 16 19 26 0 26 C-19 26 -32 16 -32 -6Z" fill="#FF7E8F"/><ellipse cx="0" cy="3" rx="14" ry="11" fill="#E85A72" opacity=".42"/></g><g transform="translate(220 196) rotate(172) scale(1.06)"><path d="M-27.5 6 C-29.5 -23.40 -34 -50 -27 -52 C-20 -50 -8.5 -23.40 -10.5 6Z" fill="#FFF1CF"/><path d="M-16.96 6 C-15.6 -20.8 -26 -40 -27 -52 C-20 -50 -8.5 -23.40 -10.5 6Z" fill="#EBC98C"/><path d="M10.5 6 C8.5 -23.40 20 -50 27 -52 C34 -50 29.5 -23.40 27.5 6Z" fill="#FFF1CF"/><path d="M21.04 6 C22.4 -20.8 28 -40 27 -52 C34 -50 29.5 -23.40 27.5 6Z" fill="#EBC98C"/><path d="M-9.0 6 C-11.0 -27.90 -7 -60 0 -62 C7 -60 11.0 -27.90 9.0 6Z" fill="#FFF1CF"/><path d="M2.16 6 C3.6 -24.8 1 -50 0 -62 C7 -60 11.0 -27.90 9.0 6Z" fill="#EBC98C"/><path d="M-32 -6 C-32 -24 -18 -29 0 -29 C18 -29 32 -24 32 -6 C32 16 19 26 0 26 C-19 26 -32 16 -32 -6Z" fill="#FF7E8F"/><ellipse cx="0" cy="3" rx="14" ry="11" fill="#E85A72" opacity=".42"/></g></svg><span>zokor</span></a>
+  <nav class="mainnav" aria-label="Main"><a href="./guide/what-is-zokor">Docs</a><a href="./examples/">Examples</a><a href="./api/">API</a></nav>
   <div class="tools">
-    <label class="search-label" for="search">Search</label>
-    <input id="search" type="search" placeholder="Search docs…" autocomplete="off"
-           aria-label="Search documentation" aria-controls="results">
-    <button id="theme" type="button" aria-label="Toggle color theme">◐</button>
+    <button class="search-open" id="search-open" type="button">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></svg>
+      <span>Search</span><kbd>/</kbd>
+    </button>
+    <button class="icon-button" id="theme" type="button" aria-label="Switch between light and dark">
+      <svg class="sunmoon" viewBox="0 0 24 24" aria-hidden="true">
+        <mask id="moon-cut"><rect width="24" height="24" fill="#fff"/><circle class="moon-bite" cx="17" cy="8" r="6.5" fill="#000"/></mask>
+        <circle class="sun-disc" cx="12" cy="12" r="5" mask="url(#moon-cut)"/>
+        <g class="sun-rays"><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"/></g>
+      </svg>
+    </button>
+    <a class="icon-button" href="https://github.com/dolphlabs/zokor" rel="noopener" aria-label="zokor on GitHub">
+      <svg class="fill" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a10 10 0 0 0-3.16 19.49c.5.09.68-.22.68-.48v-1.7c-2.78.6-3.37-1.34-3.37-1.34-.45-1.16-1.11-1.47-1.11-1.47-.91-.62.07-.61.07-.61 1 .07 1.53 1.03 1.53 1.03.89 1.53 2.34 1.09 2.91.83.09-.65.35-1.09.63-1.34-2.22-.25-4.55-1.11-4.55-4.94 0-1.09.39-1.98 1.03-2.68-.1-.25-.45-1.27.1-2.65 0 0 .84-.27 2.75 1.02a9.56 9.56 0 0 1 5 0c1.91-1.29 2.75-1.02 2.75-1.02.55 1.38.2 2.4.1 2.65.64.7 1.03 1.59 1.03 2.68 0 3.84-2.34 4.68-4.57 4.93.36.31.68.92.68 1.85v2.75c0 .27.18.58.69.48A10 10 0 0 0 12 2Z"/></svg>
+    </a>
   </div>
 </header>
-<div id="navscrim" class="navscrim" hidden></div>
-<div id="results" class="results" role="listbox" aria-label="Search results" hidden></div>
+<main id="main" tabindex="-1">
+<section class="sky">
+  <div class="heavens" aria-hidden="true">
+    <span class="orb"></span>
+    <svg class="stars" viewBox="0 0 1600 560" preserveAspectRatio="xMidYMin slice"><circle cx="945" cy="536" r="1.4" class="tw"/><circle cx="1222" cy="210" r="2.4"/><circle cx="398" cy="540" r="1.4"/><circle cx="205" cy="58" r="2.4"/><circle cx="1239" cy="421" r="2.4"/><circle cx="1296" cy="31" r="1.2"/><circle cx="1102" cy="80" r="1.4" class="tw"/><circle cx="1083" cy="255" r="2.4"/><circle cx="1331" cy="317" r="1.8"/><circle cx="1043" cy="20" r="1.4"/><circle cx="1469" cy="276" r="1.8"/><circle cx="80" cy="87" r="1.8"/><circle cx="1173" cy="126" r="2.4" class="tw"/><circle cx="1422" cy="16" r="1.4"/><circle cx="879" cy="90" r="1.8"/><circle cx="1402" cy="292" r="1.4"/><circle cx="1572" cy="136" r="1.8"/><circle cx="1233" cy="327" r="2.4"/><circle cx="548" cy="25" r="1.4" class="tw"/><circle cx="1270" cy="271" r="2.4"/><circle cx="1505" cy="210" r="1.2"/><circle cx="1426" cy="413" r="1.2"/><circle cx="99" cy="540" r="2.4"/><circle cx="1535" cy="417" r="1.2"/><circle cx="1241" cy="518" r="1.2" class="tw"/><circle cx="437" cy="32" r="2.4"/><circle cx="1107" cy="150" r="1.2"/><circle cx="1007" cy="84" r="2.4"/><circle cx="1516" cy="334" r="1.2"/><circle cx="1529" cy="61" r="1.4"/><circle cx="1193" cy="30" r="1.2" class="tw"/><circle cx="796" cy="28" r="2.4"/><circle cx="1038" cy="513" r="2.4"/><circle cx="1371" cy="468" r="2.4"/><circle cx="295" cy="524" r="1.8"/><circle cx="803" cy="521" r="1.4"/><circle cx="1486" cy="479" r="2.4" class="tw"/><circle cx="1188" cy="378" r="2.4"/><circle cx="652" cy="35" r="1.4"/><circle cx="308" cy="64" r="1.8"/><circle cx="1310" cy="393" r="2.4"/><circle cx="1566" cy="499" r="2.4"/><circle cx="1125" cy="528" r="1.8" class="tw"/><circle cx="733" cy="532" r="1.2"/><circle cx="1147" cy="447" r="1.4"/><circle cx="1111" cy="359" r="2.4"/></svg>
+    <svg class="cloud c1" viewBox="0 0 200 80"><path d="M30 78a28 28 0 0 1 4-55 40 40 0 0 1 74-8 32 32 0 0 1 50 18 24 24 0 0 1 10 45z"/></svg>
+    <svg class="cloud c2" viewBox="0 0 200 80"><path d="M30 78a28 28 0 0 1 4-55 40 40 0 0 1 74-8 32 32 0 0 1 50 18 24 24 0 0 1 10 45z"/></svg>
+    <svg class="cloud c3" viewBox="0 0 200 80"><path d="M30 78a28 28 0 0 1 4-55 40 40 0 0 1 74-8 32 32 0 0 1 50 18 24 24 0 0 1 10 45z"/></svg>
+    <svg class="hills h1" viewBox="0 0 1440 260" preserveAspectRatio="none"><path d="M0 150C220 40 380 60 600 130S1040 210 1440 60V260H0z"/></svg>
+    <svg class="hills h2" viewBox="0 0 1440 200" preserveAspectRatio="none"><path d="M0 60C260 150 480 140 760 80S1240 20 1440 110V200H0z"/></svg>
+  </div>
+  <div class="hello">
+    <h1><span>Skip the plumbing.</span> <span>Dig into your service.</span></h1>
+    <p>zokor is a backend framework for <a href="https://slang.dolphlabs.com" rel="noopener">slang</a>, a compiled language for servers. Routing, sign-in, validation, Postgres, background jobs and live connections come ready and already work together.</p>
+    <p class="hello-actions"><a class="toy" href="guide/first-service">Build your first service</a><a class="toy plain" href="guide/what-is-zokor">What is zokor?</a></p>
+  </div>
+  <div class="surface">
+    <button class="hero-zokor" id="hero-zokor" type="button" aria-label="Poke the zokor"><span class="hero-body"><svg xmlns="http://www.w3.org/2000/svg" viewBox="-6 10 312 280" aria-hidden="true"><defs><clipPath id="zf-c"><path d="M150 34 C208 34 242 84 248 152 C255 226 222 274 150 274 C78 274 45 226 52 152 C58 84 92 34 150 34Z"/></clipPath></defs><g fill="#FF7E8F"><ellipse cx="108" cy="272" rx="29" ry="14"/><ellipse cx="192" cy="272" rx="29" ry="14"/></g><g class="z-torso"><path d="M150 34 C208 34 242 84 248 152 C255 226 222 274 150 274 C78 274 45 226 52 152 C58 84 92 34 150 34Z" fill="#FFB51F"/><g clip-path="url(#zf-c)"><path d="M262 60 C250 200 210 262 60 262 L60 300 L280 300Z" fill="#F0930C" opacity=".5"/><ellipse cx="150" cy="242" rx="60" ry="54" fill="#FFF0CC"/><path d="M80 108 C86 78 106 57 132 51" fill="none" stroke="#FFD568" stroke-width="14" stroke-linecap="round"/></g><g class="z-face" transform="translate(150 112)"><g fill="#FF7E8F" opacity=".5"><ellipse cx="-58" cy="24" rx="14" ry="9"/><ellipse cx="58" cy="24" rx="14" ry="9"/></g><path d="M-15 36 H15 V54 a8 8 0 0 1 -8 8 H-7 a8 8 0 0 1 -8 -8Z" fill="#fff"/><path d="M0 40 V61" stroke="#EBC98C" stroke-width="3"/><path d="M0 2 C22 2 45 12 45 28 C45 41 31 46 18 46 C9 46 4 43 0 39 C-4 43 -9 46 -18 46 C-31 46 -45 41 -45 28 C-45 12 -22 2 0 2Z" fill="#FFF0CC"/><g class="z-nose"><path d="M0 -12 C18 -12 28 -4 28 7 C28 19 13 26 0 26 C-13 26 -28 19 -28 7 C-28 -4 -18 -12 0 -12Z" fill="#FF7E8F"/><ellipse cx="-10" cy="-2" rx="9" ry="4.5" fill="#fff" opacity=".6" transform="rotate(-14 -10 -2)"/></g><g class="z-eyes"><g class="z-eye"><circle cx="-43" cy="-6" r="8.5" fill="#241A2E"/><circle cx="-40.4" cy="-9" r="2.8" fill="#fff"/></g><g class="z-eye"><circle cx="43" cy="-6" r="8.5" fill="#241A2E"/><circle cx="45.4" cy="-9" r="2.6" fill="#fff"/></g></g></g></g><g class="z-arm z-arm-l"><g transform="translate(42 142) rotate(-24)"><path d="M-24 66 C-27 30 -24 4 0 0 C24 4 27 30 24 66 C16 84 -16 84 -24 66Z" fill="#F9A40F"/><g transform="scale(.94)"><path d="M-27.5 6 C-29.5 -23.40 -34 -50 -27 -52 C-20 -50 -8.5 -23.40 -10.5 6Z" fill="#FFF1CF"/><path d="M-16.96 6 C-15.6 -20.8 -26 -40 -27 -52 C-20 -50 -8.5 -23.40 -10.5 6Z" fill="#EBC98C"/><path d="M10.5 6 C8.5 -23.40 20 -50 27 -52 C34 -50 29.5 -23.40 27.5 6Z" fill="#FFF1CF"/><path d="M21.04 6 C22.4 -20.8 28 -40 27 -52 C34 -50 29.5 -23.40 27.5 6Z" fill="#EBC98C"/><path d="M-9.0 6 C-11.0 -27.90 -7 -60 0 -62 C7 -60 11.0 -27.90 9.0 6Z" fill="#FFF1CF"/><path d="M2.16 6 C3.6 -24.8 1 -50 0 -62 C7 -60 11.0 -27.90 9.0 6Z" fill="#EBC98C"/><path d="M-32 -6 C-32 -24 -18 -29 0 -29 C18 -29 32 -24 32 -6 C32 16 19 26 0 26 C-19 26 -32 16 -32 -6Z" fill="#FF7E8F"/><ellipse cx="0" cy="3" rx="14" ry="11" fill="#E85A72" opacity=".42"/></g></g></g><g class="z-arm z-arm-r"><g transform="translate(258 142) rotate(24)"><path d="M-24 66 C-27 30 -24 4 0 0 C24 4 27 30 24 66 C16 84 -16 84 -24 66Z" fill="#F9A40F"/><g transform="scale(.94)"><path d="M-27.5 6 C-29.5 -23.40 -34 -50 -27 -52 C-20 -50 -8.5 -23.40 -10.5 6Z" fill="#FFF1CF"/><path d="M-16.96 6 C-15.6 -20.8 -26 -40 -27 -52 C-20 -50 -8.5 -23.40 -10.5 6Z" fill="#EBC98C"/><path d="M10.5 6 C8.5 -23.40 20 -50 27 -52 C34 -50 29.5 -23.40 27.5 6Z" fill="#FFF1CF"/><path d="M21.04 6 C22.4 -20.8 28 -40 27 -52 C34 -50 29.5 -23.40 27.5 6Z" fill="#EBC98C"/><path d="M-9.0 6 C-11.0 -27.90 -7 -60 0 -62 C7 -60 11.0 -27.90 9.0 6Z" fill="#FFF1CF"/><path d="M2.16 6 C3.6 -24.8 1 -50 0 -62 C7 -60 11.0 -27.90 9.0 6Z" fill="#EBC98C"/><path d="M-32 -6 C-32 -24 -18 -29 0 -29 C18 -29 32 -24 32 -6 C32 16 19 26 0 26 C-19 26 -32 16 -32 -6Z" fill="#FF7E8F"/><ellipse cx="0" cy="3" rx="14" ry="11" fill="#E85A72" opacity=".42"/></g></g></g></svg></span></button>
+    <svg class="mound" viewBox="0 0 520 130" preserveAspectRatio="none" aria-hidden="true"><path class="mound-dirt" d="M0 130C50 122 74 52 128 22c22-12 40 6 66 14 44 13 96 13 138-2 24-8 40-26 62-12 52 32 66 98 126 108z"/></svg>
+    <svg class="grass" viewBox="0 0 1440 60" preserveAspectRatio="none" aria-hidden="true"><path d="M0 26C200 6 420 40 720 22s500-10 720 6V60H0z"/></svg>
+  </div>
+</section>
 
-<main id="main">
-<section class="hero"><div class="hero-copy"><p class="eyebrow">Developer documentation</p><h1>zokor</h1><p class="hero-lede">A backend framework for slang.</p><div class="hero-actions"><a class="button primary" href="guide/start">Read the guide</a><a class="button" href="api/">Browse the API</a></div><p class="agentline"><a href="index.md">Markdown</a> · <a href="llms.txt">llms.txt</a> · <a href="api.json">api.json</a></p></div><img class="hero-art" src="assets/zokor-header-256.png" width="256" height="256" alt="Zokor, the illustrated burrowing rodent"></section>
-<div class="page">
-  <article class="content">
+<div class="earth" id="earth">
+  <svg class="tunnel" id="tunnel" aria-hidden="true"><path class="t-rim"/><path class="t-hole"/></svg>
+  <div class="digger" id="digger" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="-110 -112 220 224" aria-hidden="true"><path d="M-9 -66 C-16 -90 -8 -104 2 -106 C12 -102 14 -86 9 -66Z" fill="#FF7E8F"/><g class="d-paw d-l"><g transform="translate(-54 42) rotate(192) scale(.8)"><path d="M-27.5 6 C-29.5 -23.40 -34 -50 -27 -52 C-20 -50 -8.5 -23.40 -10.5 6Z" fill="#FFF1CF"/><path d="M-16.96 6 C-15.6 -20.8 -26 -40 -27 -52 C-20 -50 -8.5 -23.40 -10.5 6Z" fill="#EBC98C"/><path d="M10.5 6 C8.5 -23.40 20 -50 27 -52 C34 -50 29.5 -23.40 27.5 6Z" fill="#FFF1CF"/><path d="M21.04 6 C22.4 -20.8 28 -40 27 -52 C34 -50 29.5 -23.40 27.5 6Z" fill="#EBC98C"/><path d="M-9.0 6 C-11.0 -27.90 -7 -60 0 -62 C7 -60 11.0 -27.90 9.0 6Z" fill="#FFF1CF"/><path d="M2.16 6 C3.6 -24.8 1 -50 0 -62 C7 -60 11.0 -27.90 9.0 6Z" fill="#EBC98C"/><path d="M-32 -6 C-32 -24 -18 -29 0 -29 C18 -29 32 -24 32 -6 C32 16 19 26 0 26 C-19 26 -32 16 -32 -6Z" fill="#FF7E8F"/><ellipse cx="0" cy="3" rx="14" ry="11" fill="#E85A72" opacity=".42"/></g></g><g class="d-paw d-r"><g transform="translate(54 42) rotate(168) scale(.8)"><path d="M-27.5 6 C-29.5 -23.40 -34 -50 -27 -52 C-20 -50 -8.5 -23.40 -10.5 6Z" fill="#FFF1CF"/><path d="M-16.96 6 C-15.6 -20.8 -26 -40 -27 -52 C-20 -50 -8.5 -23.40 -10.5 6Z" fill="#EBC98C"/><path d="M10.5 6 C8.5 -23.40 20 -50 27 -52 C34 -50 29.5 -23.40 27.5 6Z" fill="#FFF1CF"/><path d="M21.04 6 C22.4 -20.8 28 -40 27 -52 C34 -50 29.5 -23.40 27.5 6Z" fill="#EBC98C"/><path d="M-9.0 6 C-11.0 -27.90 -7 -60 0 -62 C7 -60 11.0 -27.90 9.0 6Z" fill="#FFF1CF"/><path d="M2.16 6 C3.6 -24.8 1 -50 0 -62 C7 -60 11.0 -27.90 9.0 6Z" fill="#EBC98C"/><path d="M-32 -6 C-32 -24 -18 -29 0 -29 C18 -29 32 -24 32 -6 C32 16 19 26 0 26 C-19 26 -32 16 -32 -6Z" fill="#FF7E8F"/><ellipse cx="0" cy="3" rx="14" ry="11" fill="#E85A72" opacity=".42"/></g></g><defs><clipPath id="zd-c"><path d="M0 -74 C40 -74 60 -40 58 0 C56 44 30 74 0 74 C-30 74 -56 44 -58 0 C-60 -40 -40 -74 0 -74Z"/></clipPath></defs><path d="M0 -74 C40 -74 60 -40 58 0 C56 44 30 74 0 74 C-30 74 -56 44 -58 0 C-60 -40 -40 -74 0 -74Z" fill="#FFB51F"/><g clip-path="url(#zd-c)"><path d="M70 -60 C64 20 40 60 -20 80 L80 90Z" fill="#F0930C" opacity=".5"/></g><path d="M-36 -8 C-38 -34 -26 -52 -8 -58" fill="none" stroke="#FFD568" stroke-width="11" stroke-linecap="round"/><circle cx="-26" cy="40" r="6.5" fill="#241A2E"/><circle cx="26" cy="40" r="6.5" fill="#241A2E"/><path d="M0 54 C15 54 22 61 22 70 C22 81 11 87 0 87 C-11 87 -22 81 -22 70 C-22 61 -15 54 0 54Z" fill="#FF7E8F"/><ellipse cx="-8" cy="63" rx="7" ry="3.5" fill="#fff" opacity=".6"/></svg></div>
 
-<section class="readme-preamble"><p>zokor exists for one reason: a service should spend its code on what it does, not on the plumbing every service rewrites — routing, configuration, error shapes, limits. It is opinionated about the things that go wrong when each service invents its own: <strong>one error envelope</strong>, <strong>one place configuration is read</strong>, <strong>one router</strong>.</p>
-<div class="code"><div class="code-head"><button class="copy" type="button" aria-label="Copy code">Copy</button></div><pre><code class="language-slang"><span class="tok-keyword">import</span> <span class="tok-string">&quot;http&quot;</span>;
-<span class="tok-keyword">import</span> <span class="tok-string">&quot;zokor&quot;</span>;
+  <section class="layer topsoil" id="code">
+    <div class="wrap left" data-dig="r">
+      <h2>This is a whole service</h2>
+      <p class="intro">Three parts. Pick one to see it in the code.</p>
+      <ol class="parts" id="parts">
+        <li><button type="button" data-lines="4-6" aria-pressed="false"><strong>Your state</strong><span>Whatever your handlers share: a greeting here, a database pool later.</span></button></li>
+        <li><button type="button" data-lines="8-10" aria-pressed="false"><strong>A handler</strong><span>One function. Everything it needs arrives in one argument, <code>c</code>.</span></button></li>
+        <li><button type="button" data-lines="12-14" aria-pressed="false"><strong>The router</strong><span>Connects a path to the handler, then serves until you stop it.</span></button></li>
+      </ol>
+      <figure class="code sample" id="sample"><figcaption class="code-head"><span>main.sl</span></figcaption><pre tabindex="0"><code><span class="ln"><span class="tok-keyword">import</span> <span class="tok-string">&quot;http&quot;</span>;
+</span><span class="ln"><span class="tok-keyword">import</span> <span class="tok-string">&quot;zokor&quot;</span>;
+</span><span class="ln">
+</span><span class="ln"><span class="tok-keyword">gc</span> <span class="tok-keyword">struct</span> App {
+</span><span class="ln">    greeting: <span class="tok-type">str</span>,
+</span><span class="ln">}
+</span><span class="ln">
+</span><span class="ln"><span class="tok-keyword">fn</span> <span class="tok-function">hello</span>(c: zokor.Ctx[App]) -&gt; http.Response {
+</span><span class="ln">    <span class="tok-keyword">return</span> zokor.<span class="tok-function">text</span>(<span class="tok-number">200</span>, c.state.greeting + <span class="tok-string">&quot;, &quot;</span> + c.<span class="tok-function">param</span>(<span class="tok-string">&quot;name&quot;</span>));
+</span><span class="ln">}
+</span><span class="ln">
+</span><span class="ln"><span class="tok-keyword">let</span> r = zokor.<span class="tok-function">new_router</span>(App { greeting: <span class="tok-string">&quot;hello&quot;</span> });
+</span><span class="ln">r.<span class="tok-function">get</span>(<span class="tok-string">&quot;/hello/:name&quot;</span>, hello);
+</span><span class="ln">zokor.<span class="tok-function">listen_and_serve</span>(r, <span class="tok-number">8080</span>);
+</span></code></pre></figure>
+    </div>
+  </section>
 
-<span class="tok-keyword">gc</span> <span class="tok-keyword">struct</span> App {
-    db: pg.Pool,
-    errors: zokor.Registry,
+  <section class="layer clay" id="request">
+    <svg class="edge" viewBox="0 0 1440 80" preserveAspectRatio="none" aria-hidden="true"><path d="M0 44C180 4 330 66 560 40s400-46 580-14 220 32 300 8V81H0z"/></svg>
+    <div class="wrap right" data-dig="l">
+      <h2>Follow a request down</h2>
+      <p class="intro">Send one and watch where it goes. These answers were recorded from a real zokor service.</p>
+      <div class="cases" role="group" aria-label="Choose a request to send">
+        <button class="toy" type="button" data-case="good" aria-pressed="false">A good order</button>
+        <button class="toy" type="button" data-case="no-token" aria-pressed="false">No token</button>
+        <button class="toy" type="button" data-case="bad-values" aria-pressed="false">Bad values</button>
+        <button class="toy" type="button" data-case="wrong-type" aria-pressed="false">Wrong type</button>
+        <button class="toy" type="button" data-case="no-route" aria-pressed="false">Mistyped URL</button>
+      </div>
+      <div class="pipe" id="pipe">
+        <span class="parcel" id="parcel" aria-hidden="true"></span>
+        <div class="stop" data-stop="router"><i aria-hidden="true"></i><strong>Router</strong><span>finds the route</span></div>
+        <div class="stop" data-stop="before"><i aria-hidden="true"></i><strong>Before</strong><span>checks the token</span></div>
+        <div class="stop" data-stop="handler"><i aria-hidden="true"></i><strong>Handler</strong><span>your code</span></div>
+        <div class="stop" data-stop="after"><i aria-hidden="true"></i><strong>After</strong><span>adds a header</span></div>
+      </div>
+      <div class="answer" id="answer" aria-live="polite">
+        <p class="answer-line"><code id="sent">POST /api/orders  {&quot;item&quot;:&quot;shovel&quot;,&quot;qty&quot;:2}</code><b id="status">201</b></p>
+        <pre tabindex="0"><code id="answer-body">{
+  <span class="tok-type">&quot;id&quot;</span>: <span class="tok-string">&quot;ord_1&quot;</span>,
+  <span class="tok-type">&quot;item&quot;</span>: <span class="tok-string">&quot;shovel&quot;</span>,
+  <span class="tok-type">&quot;qty&quot;</span>: <span class="tok-number">2</span>
+}</code></pre>
+        <p class="answer-why" id="why">Every stop ran, and the handler created the order.</p>
+      </div>
+      <details class="behind"><summary>Show the code behind it</summary><figure class="code"><figcaption class="code-head"><span>orders.sl</span><button class="copy" type="button" aria-label="Copy code"><svg viewBox="0 0 20 20" aria-hidden="true"><path class="copy-sheet" d="M7 6.5h7.5a1 1 0 0 1 1 1V16a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V7.5a1 1 0 0 1 1-1ZM4 13V4a1 1 0 0 1 1-1h7"/><path class="copy-tick" d="m4.5 10.5 4 4 7.5-8.5"/></svg></button></figcaption><pre tabindex="0"><code class="language-slang"><span class="tok-keyword">gc</span> <span class="tok-keyword">struct</span> NewOrder {
+    item: <span class="tok-type">str</span>,
+    qty: <span class="tok-type">i32</span>,
 }
 
-<span class="tok-keyword">fn</span> <span class="tok-function">show_org</span>(c: zokor.Ctx[App]) -&gt; http.Response {
-    <span class="tok-keyword">guard</span> <span class="tok-keyword">let</span> org = <span class="tok-function">find_org</span>(c.state.db, c.<span class="tok-function">param</span>(<span class="tok-string">&quot;id&quot;</span>)) <span class="tok-keyword">else</span> {
-        <span class="tok-keyword">return</span> zokor.<span class="tok-function">respond</span>(c.state.errors, <span class="tok-string">&quot;org.not_found&quot;</span>, c.request_id);
+<span class="tok-keyword">fn</span> <span class="tok-function">require_token</span>(c: zokor.Ctx[App]) -&gt; <span class="tok-type">opt</span>[http.Response] {
+    <span class="tok-builtin">push</span>(c.state.trace, <span class="tok-string">&quot;before&quot;</span>);
+    <span class="tok-keyword">if</span> c.<span class="tok-function">bearer</span>() != c.state.token {
+        <span class="tok-keyword">return</span> <span class="tok-builtin">some</span>(zokor.<span class="tok-function">respond</span>(c.errors, <span class="tok-string">&quot;unauthorized&quot;</span>, c.request_id));
     }
-    <span class="tok-keyword">return</span> zokor.<span class="tok-function">ok_json</span>(<span class="tok-function">encode</span>(org));
-}
-
-<span class="tok-keyword">let</span> r = zokor.<span class="tok-function">new_router</span>(app);
-r.errors = reg;
-r.<span class="tok-function">get</span>(<span class="tok-string">&quot;/orgs/:id&quot;</span>, show_org);
-r.<span class="tok-function">post</span>(<span class="tok-string">&quot;/orgs&quot;</span>, create_org);</code></pre></div>
-<p>Middleware attaches to a <strong>group</strong>, not to every handler:</p>
-<div class="code"><div class="code-head"><button class="copy" type="button" aria-label="Copy code">Copy</button></div><pre><code class="language-slang">r.<span class="tok-function">get</span>(<span class="tok-string">&quot;/health&quot;</span>, health);            <span class="tok-comment">// public</span>
-
-<span class="tok-keyword">let</span> api = r.<span class="tok-function">group</span>(<span class="tok-string">&quot;/api/v1&quot;</span>);
-api.<span class="tok-function">before</span>(require_token);           <span class="tok-comment">// everything below is guarded</span>
-api.<span class="tok-function">get</span>(<span class="tok-string">&quot;/orgs/:id&quot;</span>, show_org);
-api.<span class="tok-function">post</span>(<span class="tok-string">&quot;/orgs&quot;</span>, create_org);
-
-<span class="tok-keyword">let</span> admin = api.<span class="tok-function">group</span>(<span class="tok-string">&quot;/admin&quot;</span>);     <span class="tok-comment">// nests: /api/v1/admin</span>
-admin.<span class="tok-function">before</span>(require_admin);         <span class="tok-comment">// and keeps the parent&#x27;s hooks</span>
-admin.<span class="tok-function">delete</span>(<span class="tok-string">&quot;/orgs/:id&quot;</span>, drop_org);</code></pre></div>
-<p>Middleware applies to routes registered <strong>after</strong> it, on that group, and each route keeps a copy — so adding a hook later cannot silently change a route that already exists. One route on its own: <code>r.guarded(Method.DELETE, &quot;/orgs/:id&quot;, drop, [require_admin])</code>.</p>
-<p>A <code>before</code> can also <strong>resolve</strong> something for the handler, which is the point of doing authentication once at the edge:</p>
-<div class="code"><div class="code-head"><button class="copy" type="button" aria-label="Copy code">Copy</button></div><pre><code class="language-slang"><span class="tok-keyword">fn</span> <span class="tok-function">require_token</span>(c: zokor.Ctx[App]) -&gt; <span class="tok-type">opt</span>[http.Response] {
-    <span class="tok-keyword">guard</span> <span class="tok-keyword">let</span> user = <span class="tok-function">lookup</span>(c.state.db, c.<span class="tok-function">bearer</span>()) <span class="tok-keyword">else</span> {
-        <span class="tok-keyword">return</span> <span class="tok-builtin">some</span>(zokor.<span class="tok-function">respond</span>(c.state.errors, <span class="tok-string">&quot;unauthorized&quot;</span>, c.request_id));
-    }
-    c.<span class="tok-function">set_local</span>(<span class="tok-string">&quot;user_id&quot;</span>, user.id);     <span class="tok-comment">// the handler reads c.local(&quot;user_id&quot;)</span>
     <span class="tok-keyword">return</span> <span class="tok-builtin">none</span>;
-}</code></pre></div>
-<p><code>after</code> hooks run innermost first (the route&#x27;s, then the router&#x27;s), and they run even when a <code>before</code> stopped the request — so a logging hook cannot be skipped by a short circuit.</p>
-<p>Methods are a closed set: <code>r.get</code>, <code>r.post</code>, <code>r.put</code>, <code>r.patch</code>, <code>r.delete</code>, <code>r.head</code>, <code>r.options</code>, <code>r.trace</code>, <code>r.connect</code>, and <code>r.any([zokor.Method.GET, zokor.Method.POST], &quot;/p&quot;, h)</code> for several at once. A verb the set does not contain answers <code>501</code>, not <code>404</code>: the path may well exist.</p>
-<p><code>Router[S]</code> is generic over <strong>your</strong> state. A framework cannot know what your handlers need — a database pool, a config, your services — and before slang had generics the only way to reach them was to pass each as its own parameter. A real control plane ended up with a twelve-parameter <code>dispatch</code> that grew with every new service. Here it is one value you declare, and every handler receives it.</p></section><section class="readme-section"><h2 id="what-is-in-it">What is in it</h2><div class="table-wrap"><table><thead><tr><th></th><th></th></tr></thead><tbody><tr><td><code>Router[S]</code>, <code>Ctx[S]</code></td><td>every HTTP method, <code>:params</code>, <code>*wildcards</code>, before/after middleware, automatic <code>HEAD</code> and <code>OPTIONS</code>, <code>Allow</code> on a 405</td></tr><tr><td><code>Registry</code>, <code>respond*</code></td><td>every HTTP failure code, one JSON envelope, field-level validation errors</td></tr><tr><td><code>load_config</code>, <code>require_*</code></td><td><code>.env</code> plus profiles, startup environment snapshot, per-variable validation, <strong>every</strong> problem reported at once</td></tr><tr><td><code>parse_form</code>, <code>c.upload</code></td><td>multipart/form-data: limits, type and extension allowlists, filenames made safe</td></tr><tr><td><code>snake_keys</code>, <code>decode_failed</code>, <code>checker</code></td><td>DTOs: wire names, decode errors as field errors, validation</td></tr><tr><td><code>Json</code>, <code>parse</code>, <code>jobj</code></td><td>JSON you did not declare: walk it, build it, render it</td></tr><tr><td><code>upgrade</code>, <code>receive</code>, <code>sio_*</code></td><td>WebSocket (RFC 6455) and Socket.IO, as a state machine you feed bytes</td></tr><tr><td><code>ok_json</code>, <code>created</code>, …</td><td>success responses with the headers they should carry</td></tr><tr><td><code>files_at</code>, <code>r.files(mount)</code></td><td>static files: traversal-safe, ranges, validators, cache headers</td></tr><tr><td><code>r.compress(compression())</code></td><td>gzip for clients that accept it, on bodies worth it</td></tr><tr><td><code>r.idempotency(store)</code></td><td>idempotency keys: a retried POST gets the first answer, in memory or Redis</td></tr><tr><td><code>page_of</code>, <code>offset_page</code>, <code>cursor_page</code></td><td>pagination: offset or keyset pages, one envelope, <code>Link</code> headers</td></tr><tr><td><code>rate_limiter_redis</code>, <code>token_store_redis</code>, <code>hub.share</code></td><td>one limit, one token store and one set of sockets across every instance, over Redis</td></tr><tr><td><code>sessions_in_memory</code>, <code>sessions_redis</code>, <code>session_start</code>, <code>session_require</code></td><td>browser logins: server-side sessions with idle and absolute limits, rotated at login, in memory or Redis</td></tr><tr><td><code>csrf_guard</code>, <code>csrf_check</code></td><td>cross-site request forgery: refuses cross-origin writes from browsers, with no tokens in your pages</td></tr><tr><td><code>hash_password</code>, <code>check_password</code></td><td>Argon2id password hashes, in the standard PHC format</td></tr><tr><td><code>new_jobs</code>, <code>every</code>, <code>handle</code>, <code>enqueue</code></td><td>background jobs: cron schedules in a time zone, a retrying in-memory or Postgres queue</td></tr><tr><td><code>preconditions</code>, <code>etag_of</code>, <code>r.etags()</code></td><td>conditional requests: <code>304 Not Modified</code>, <code>412</code> on a lost update, ETag and Last-Modified</td></tr><tr><td><code>redis_from_config</code></td><td>a Redis pool from <code>REDIS_URL</code>, optional by default</td></tr><tr><td><code>mailer_from_config</code>, <code>new_mail</code>, <code>m.send</code></td><td>SMTP mail: TLS or STARTTLS (required and verified), text, HTML and attachments, retryable or permanent errors</td></tr><tr><td><code>ServerConfig</code>, <code>listen_and_serve_with</code></td><td>idle/header/body/write timeouts, safe defaults, all overridable</td></tr><tr><td><code>RateLimiter</code>, <code>rate_limit</code></td><td>per-client sliding-window limits: <code>429</code>, <code>Retry-After</code>, the registered envelope</td></tr><tr><td><code>TokenStore</code>, <code>bearer_subject</code></td><td>opaque bearer tokens: crypto-random, issue/lookup/revoke, optional TTL, safe across tasks</td></tr></tbody></table></div>
-<p>Every public symbol, one line each: <a href="./api/">docs/api.txt</a>.</p></section>
-  </article>
-  <aside class="toc" aria-label="On this page">
-    <p class="toc-title">On this page</p>
-    <nav id="toc"></nav>
-  </aside>
+}
+
+<span class="tok-keyword">fn</span> <span class="tok-function">create_order</span>(c: zokor.Ctx[App]) -&gt; http.Response {
+    <span class="tok-builtin">push</span>(c.state.trace, <span class="tok-string">&quot;handler&quot;</span>);
+    <span class="tok-keyword">let</span> r: <span class="tok-type">result</span>[NewOrder, http.Response] = zokor.<span class="tok-function">dto</span>(c);
+    <span class="tok-keyword">guard</span> <span class="tok-keyword">let</span> order = r <span class="tok-keyword">else</span> <span class="tok-keyword">let</span> bad = <span class="tok-builtin">err_of</span>(r) { <span class="tok-keyword">return</span> bad; }
+
+    <span class="tok-keyword">let</span> v = zokor.<span class="tok-function">checker</span>();
+    <span class="tok-keyword">if</span> <span class="tok-builtin">len</span>(order.item) == <span class="tok-number">0</span> { v.<span class="tok-function">note</span>(<span class="tok-string">&quot;item&quot;</span>, <span class="tok-string">&quot;must not be empty&quot;</span>); }
+    <span class="tok-keyword">if</span> order.qty &lt; <span class="tok-number">1</span> { v.<span class="tok-function">note</span>(<span class="tok-string">&quot;qty&quot;</span>, <span class="tok-string">&quot;must be at least 1&quot;</span>); }
+    <span class="tok-keyword">if</span> v.<span class="tok-function">failed</span>() {
+        <span class="tok-keyword">return</span> zokor.<span class="tok-function">respond_fields</span>(c.errors, <span class="tok-string">&quot;validation_failed&quot;</span>,
+                                    v.fields, c.request_id);
+    }
+    <span class="tok-keyword">return</span> zokor.<span class="tok-function">created</span>(zokor.<span class="tok-function">jobj</span>().<span class="tok-function">set_str</span>(<span class="tok-string">&quot;id&quot;</span>, <span class="tok-string">&quot;ord_1&quot;</span>)
+        .<span class="tok-function">set_str</span>(<span class="tok-string">&quot;item&quot;</span>, order.item).<span class="tok-function">set_int</span>(<span class="tok-string">&quot;qty&quot;</span>, order.qty <span class="tok-keyword">as</span> <span class="tok-type">int</span>)
+        .<span class="tok-function">render</span>(), <span class="tok-string">&quot;/orders/ord_1&quot;</span>);
+}
+
+<span class="tok-keyword">fn</span> <span class="tok-function">stamp</span>(c: zokor.Ctx[App], resp: http.Response) -&gt; http.Response {
+    <span class="tok-builtin">push</span>(c.state.trace, <span class="tok-string">&quot;after&quot;</span>);
+    <span class="tok-keyword">return</span> zokor.<span class="tok-function">with_header</span>(resp, <span class="tok-string">&quot;x-served-by&quot;</span>, <span class="tok-string">&quot;burrow-1&quot;</span>);
+}</code></pre></figure></details>
+      <p class="more"><a href="guide/errors">Every failure has this one shape</a></p>
+    </div>
+  </section>
+
+  <section class="layer slate" id="settings">
+    <svg class="edge" viewBox="0 0 1440 80" preserveAspectRatio="none" aria-hidden="true"><path d="M0 20C240 70 420 10 700 34s460 40 740-10V81H0z"/></svg>
+    <div class="wrap left" data-dig="r">
+      <h2>Find out before your users do</h2>
+      <p class="intro">Settings are checked once, when the service starts. Break a few and see what it says.</p>
+      <div class="env">
+        <fieldset class="env-file"><legend>.env</legend>
+          <label><input type="checkbox" data-env="PORT" checked><span class="switch" aria-hidden="true"></span><code>PORT=<b data-good="8080" data-bad="0">0</b></code></label>
+          <label><input type="checkbox" data-env="DATABASE_URL" checked><span class="switch" aria-hidden="true"></span><code>DATABASE_URL=<b data-good="postgres://…" data-bad="">&nbsp;</b></code></label>
+          <label><input type="checkbox" data-env="ALERT_FROM"><span class="switch" aria-hidden="true"></span><code>ALERT_FROM=<b data-good="ops@burrow.dev" data-bad="ops@">ops@burrow.dev</b></code></label>
+          <label><input type="checkbox" data-env="MODE"><span class="switch" aria-hidden="true"></span><code>MODE=<b data-good="prod" data-bad="staging">prod</b></code></label>
+          <p>Switch on to break it</p>
+        </fieldset>
+        <div class="code env-out"><div class="code-head"><span>Terminal</span></div><pre tabindex="0" aria-live="polite"><code id="env-out">configuration is not usable (read from the environment):
+  PORT must be a TCP port (1-65535), got &#x27;0&#x27;
+  DATABASE_URL is required but not set, got (empty)</code></pre></div>
+      </div>
+      <p class="more"><a href="guide/configuration">How configuration works</a></p>
+    </div>
+  </section>
+
+  <section class="layer deep" id="rooms">
+    <svg class="edge" viewBox="0 0 1440 80" preserveAspectRatio="none" aria-hidden="true"><path d="M0 50C160 20 300 20 520 46s440 20 600-12 240-10 320 14V81H0z"/></svg>
+    <div class="wrap wide" data-dig="c">
+      <h2>The burrow comes furnished</h2>
+      <p class="intro">Each room stays off until you ask for it, and they all share the same settings, errors and log.</p>
+      <ul class="rooms">
+        <li><a href="guide/sessions"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" aria-hidden="true"><path d="M15 22v-6a9 9 0 0 1 18 0v6" fill="none" stroke="#FFF0CC" stroke-width="5"/><rect x="9" y="21" width="30" height="22" rx="7" fill="#FFB51F"/><circle cx="24" cy="30" r="3.5" fill="#241A2E"/><path d="M24 31v6" stroke="#241A2E" stroke-width="3.5" stroke-linecap="round"/></svg><strong>Sign-in</strong><span>Sessions, passwords, Google, JWTs</span></a></li>
+        <li><a href="guide/postgres"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" aria-hidden="true"><path d="M8 12v24c0 4 7 7 16 7s16-3 16-7V12z" fill="#4FB4D3"/><path d="M8 24c0 4 7 7 16 7s16-3 16-7" fill="none" stroke="#241A2E" stroke-opacity=".28" stroke-width="3"/><ellipse cx="24" cy="12" rx="16" ry="7" fill="#8FDDF2"/></svg><strong>Postgres</strong><span>Rows into structs, transactions</span></a></li>
+        <li><a href="guide/jobs"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" aria-hidden="true"><path d="M10 40l5-6M38 40l-5-6" stroke="#FFF0CC" stroke-width="5" stroke-linecap="round"/><circle cx="24" cy="26" r="16" fill="#FF7E8F"/><circle cx="24" cy="26" r="11" fill="#FFF0CC"/><path d="M24 19v7l5 3" fill="none" stroke="#241A2E" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M6 15a8 8 0 0 1 10-8zM42 15A8 8 0 0 0 32 7z" fill="#FFB51F"/></svg><strong>Jobs</strong><span>Schedules, retries, a durable queue</span></a></li>
+        <li><a href="guide/websockets"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" aria-hidden="true"><path d="M6 8h25a5 5 0 0 1 5 5v10a5 5 0 0 1-5 5H17l-8 7v-7H6a4 4 0 0 1-3-4V12a4 4 0 0 1 3-4z" fill="#8FDDF2"/><path d="M21 20h20a4 4 0 0 1 4 4v10a4 4 0 0 1-4 4h-1v6l-7-6H21a4 4 0 0 1-4-4V24a4 4 0 0 1 4-4z" fill="#FFB51F"/><path d="M25 29h.01M31 29h.01M37 29h.01" stroke="#241A2E" stroke-width="4" stroke-linecap="round"/></svg><strong>Live connections</strong><span>WebSockets and Socket.IO rooms</span></a></li>
+        <li><a href="guide/uploads"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" aria-hidden="true"><path d="M6 20l18-7 18 7v17a4 4 0 0 1-4 4H10a4 4 0 0 1-4-4z" fill="#F0930C"/><path d="M6 20h36v17a4 4 0 0 1-4 4H10a4 4 0 0 1-4-4z" fill="#FFB51F"/><path d="M24 36V8M15 16l9-9 9 9" fill="none" stroke="#FFF0CC" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg><strong>Uploads</strong><span>Limits, types, safe filenames</span></a></li>
+        <li><a href="guide/mail"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" aria-hidden="true"><rect x="5" y="11" width="38" height="28" rx="6" fill="#FFF0CC"/><path d="M7 15l17 14 17-14" fill="none" stroke="#F0930C" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="39" cy="12" r="6" fill="#FF7E8F"/></svg><strong>Mail</strong><span>SMTP that knows when to retry</span></a></li>
+        <li><a href="guide/rate-limits"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" aria-hidden="true"><path d="M4 34a20 20 0 0 1 40 0z" fill="#FFF0CC"/><path d="M33 16.2A20 20 0 0 1 44 34H34z" fill="#FF7E8F"/><path d="M4 34a20 20 0 0 1 9-16.7L20 34z" fill="#55C46B"/><path d="M24 34l9-11" stroke="#241A2E" stroke-width="4" stroke-linecap="round"/><circle cx="24" cy="34" r="5" fill="#241A2E"/></svg><strong>Rate limits</strong><span>Per client, across instances</span></a></li>
+        <li><a href="guide/idempotency"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" aria-hidden="true"><path d="M39 24a15 15 0 1 1-5-11" fill="none" stroke="#55C46B" stroke-width="6" stroke-linecap="round"/><path d="M39 5v12H27z" fill="#55C46B"/><path d="M20 19l5-3v16" fill="none" stroke="#FFF0CC" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/></svg><strong>Safe retries</strong><span>One order, however many attempts</span></a></li>
+        <li><a href="guide/health"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" aria-hidden="true"><path d="M24 42C10 32 5 25 5 17a10 10 0 0 1 19-4 10 10 0 0 1 19 4c0 8-5 15-19 25z" fill="#FF7E8F"/><path d="M8 24h8l4-7 6 13 4-6h9" fill="none" stroke="#FFF0CC" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/></svg><strong>Health checks</strong><span>Alive, and ready for traffic</span></a></li>
+        <li><a href="guide/metrics"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" aria-hidden="true"><rect x="6" y="27" width="9" height="15" rx="3" fill="#8FDDF2"/><rect x="19.5" y="17" width="9" height="25" rx="3" fill="#FFB51F"/><rect x="33" y="7" width="9" height="35" rx="3" fill="#FF7E8F"/></svg><strong>Metrics</strong><span>Prometheus, with your own counters</span></a></li>
+        <li><a href="guide/tracing"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" aria-hidden="true"><path d="M9 39c0-12 30-6 30-20" fill="none" stroke="#FFF0CC" stroke-width="4" stroke-linecap="round" stroke-dasharray="1 7"/><circle cx="9" cy="38" r="6" fill="#55C46B"/><circle cx="25" cy="29" r="5" fill="#8FDDF2"/><path d="M39 27c-6-6-8-9-8-13a8 8 0 0 1 16 0c0 4-2 7-8 13z" fill="#FF7E8F"/><circle cx="39" cy="14" r="3" fill="#FFF0CC"/></svg><strong>Tracing</strong><span>One request across services</span></a></li>
+        <li><a href="guide/openapi"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" aria-hidden="true"><path d="M24 12c-5-4-11-5-18-4v29c7-1 13 0 18 4 5-4 11-5 18-4V8c-7-1-13 0-18 4z" fill="#FFF0CC"/><path d="M24 12v29" stroke="#F0930C" stroke-width="3"/><path d="M12 17l5 1M12 24l5 1M31 18l5-1M31 25l5-1" stroke="#4FB4D3" stroke-width="3.5" stroke-linecap="round"/></svg><strong>OpenAPI</strong><span>A document from your routes</span></a></li>
+      </ul>
+    </div>
+  </section>
+
+  <section class="layer bedrock" id="start">
+    <svg class="edge" viewBox="0 0 1440 80" preserveAspectRatio="none" aria-hidden="true"><path d="M0 60 120 28 260 56 430 18 600 52 780 24 960 58 1130 20 1290 50 1440 26V81H0z"/></svg>
+    <div class="wrap centre" data-dig="end">
+      <h2>You have reached the bottom</h2>
+      <p class="intro">Time to dig your own.</p>
+      <figure class="code start-code"><figcaption class="code-head"><span>Terminal</span><button class="copy" type="button" aria-label="Copy code"><svg viewBox="0 0 20 20" aria-hidden="true"><path class="copy-sheet" d="M7 6.5h7.5a1 1 0 0 1 1 1V16a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V7.5a1 1 0 0 1 1-1ZM4 13V4a1 1 0 0 1 1-1h7"/><path class="copy-tick" d="m4.5 10.5 4 4 7.5-8.5"/></svg></button></figcaption><pre tabindex="0"><code><span class="tok-keyword">zokor</span> new burrow
+<span class="tok-keyword">cd</span> burrow &amp;&amp; slangc get
+<span class="tok-keyword">cp</span> .env.example .env
+<span class="tok-keyword">zokor</span> watch</code></pre></figure>
+      <p class="hello-actions"><a class="toy" href="guide/first-service">Build your first service</a><a class="toy plain" href="guide/install">Install slang first</a></p>
+      <div class="nest" id="nest" aria-hidden="true"><span class="zz">z</span><span class="zz">z</span><span class="zz">z</span><svg xmlns="http://www.w3.org/2000/svg" viewBox="26 50 276 146" aria-hidden="true"><path d="M262 164 C286 160 294 148 289 139 C280 132 266 138 256 150Z" fill="#FF7E8F"/><defs><clipPath id="zs-c"><path d="M40 150 C40 96 92 66 156 66 C224 66 268 104 268 150 C268 176 246 186 156 186 C66 186 40 176 40 150Z"/></clipPath></defs><g class="z-breathe"><path d="M40 150 C40 96 92 66 156 66 C224 66 268 104 268 150 C268 176 246 186 156 186 C66 186 40 176 40 150Z" fill="#FFB51F"/><g clip-path="url(#zs-c)"><path d="M280 100 C250 170 180 172 30 172 L30 200 L290 200Z" fill="#F0930C" opacity=".5"/></g><path d="M150 82 C186 80 214 90 232 106" fill="none" stroke="#FFD568" stroke-width="11" stroke-linecap="round"/></g><g transform="translate(106 124) scale(.86)"><g class="z-face" transform="translate(0 0)"><g fill="#FF7E8F" opacity=".5"><ellipse cx="-58" cy="24" rx="14" ry="9"/><ellipse cx="58" cy="24" rx="14" ry="9"/></g><path d="M-15 36 H15 V54 a8 8 0 0 1 -8 8 H-7 a8 8 0 0 1 -8 -8Z" fill="#fff"/><path d="M0 40 V61" stroke="#EBC98C" stroke-width="3"/><path d="M0 2 C22 2 45 12 45 28 C45 41 31 46 18 46 C9 46 4 43 0 39 C-4 43 -9 46 -18 46 C-31 46 -45 41 -45 28 C-45 12 -22 2 0 2Z" fill="#FFF0CC"/><g class="z-nose"><path d="M0 -12 C18 -12 28 -4 28 7 C28 19 13 26 0 26 C-13 26 -28 19 -28 7 C-28 -4 -18 -12 0 -12Z" fill="#FF7E8F"/><ellipse cx="-10" cy="-2" rx="9" ry="4.5" fill="#fff" opacity=".6" transform="rotate(-14 -10 -2)"/></g><g fill="none" stroke="#241A2E" stroke-width="5.5" stroke-linecap="round"><path d="M-52 -2 q9 9 18 0"/><path d="M34 -2 q9 9 18 0"/></g></g></g><g transform="translate(176 172) rotate(-84) scale(.56)"><path d="M-27.5 6 C-29.5 -23.40 -34 -50 -27 -52 C-20 -50 -8.5 -23.40 -10.5 6Z" fill="#FFF1CF"/><path d="M-16.96 6 C-15.6 -20.8 -26 -40 -27 -52 C-20 -50 -8.5 -23.40 -10.5 6Z" fill="#EBC98C"/><path d="M10.5 6 C8.5 -23.40 20 -50 27 -52 C34 -50 29.5 -23.40 27.5 6Z" fill="#FFF1CF"/><path d="M21.04 6 C22.4 -20.8 28 -40 27 -52 C34 -50 29.5 -23.40 27.5 6Z" fill="#EBC98C"/><path d="M-9.0 6 C-11.0 -27.90 -7 -60 0 -62 C7 -60 11.0 -27.90 9.0 6Z" fill="#FFF1CF"/><path d="M2.16 6 C3.6 -24.8 1 -50 0 -62 C7 -60 11.0 -27.90 9.0 6Z" fill="#EBC98C"/><path d="M-32 -6 C-32 -24 -18 -29 0 -29 C18 -29 32 -24 32 -6 C32 16 19 26 0 26 C-19 26 -32 16 -32 -6Z" fill="#FF7E8F"/><ellipse cx="0" cy="3" rx="14" ry="11" fill="#E85A72" opacity=".42"/></g></svg></div>
+    </div>
+  </section>
 </div>
+<script type="application/json" id="recorded">{"requests":[{"name":"good","path":"/api/orders","token":"s3cret","sent":"{\"item\":\"shovel\",\"qty\":2}","status":201,"served_by":"burrow-1","trace":["before","handler","after"],"body":"{\"id\":\"ord_1\",\"item\":\"shovel\",\"qty\":2}"},{"name":"no-token","path":"/api/orders","token":"","sent":"{\"item\":\"shovel\",\"qty\":2}","status":401,"served_by":"burrow-1","trace":["before","after"],"body":"{\"error\":{\"code\":\"unauthorized\",\"message\":\"authentication is required\",\"status\":401}}"},{"name":"bad-values","path":"/api/orders","token":"s3cret","sent":"{\"item\":\"\",\"qty\":0}","status":422,"served_by":"burrow-1","trace":["before","handler","after"],"body":"{\"error\":{\"code\":\"validation_failed\",\"message\":\"some fields are not valid\",\"status\":422,\"fields\":[{\"field\":\"item\",\"reason\":\"must not be empty\"},{\"field\":\"qty\",\"reason\":\"must be at least 1\"}]}}"},{"name":"wrong-type","path":"/api/orders","token":"s3cret","sent":"{\"item\":\"shovel\",\"qty\":\"two\"}","status":422,"served_by":"burrow-1","trace":["before","handler","after"],"body":"{\"error\":{\"code\":\"validation_failed\",\"message\":\"some fields are not valid\",\"status\":422,\"fields\":[{\"field\":\"qty\",\"reason\":\"expected a number, got a string\"}]}}"},{"name":"no-route","path":"/api/oders","token":"s3cret","sent":"{\"item\":\"shovel\",\"qty\":2}","status":404,"served_by":"burrow-1","trace":["after"],"body":"{\"error\":{\"code\":\"not_found\",\"message\":\"no such resource\",\"status\":404}}"}],"config":"configuration is not usable (read from the environment):\n  PORT must be a TCP port (1-65535), got '0'\n  DATABASE_URL is required but not set, got (empty)\n  ALERT_FROM must be an email address, got 'ops@'\n  MODE must be one of: dev, prod, got 'staging'"}</script>
 </main>
+
 <footer class="foot">
-  <div class="foot-brand"><img src="./assets/zokor-icon-64.png" width="32" height="32" alt="">
-    <span>zokor</span></div>
-  <p>Generated from <code>README.md</code>, <code>zokor/</code> and <code>examples/</code>.
-     Built and maintained by <a href="https://dolphlabs.com" rel="noopener">Dolphlabs</a>.</p>
-  <p class="foot-links"><a href="./api/">API</a> ·
-     <a href="./llms.txt">llms.txt</a> ·
-     <a href="https://github.com/dolphlabs/zokor" rel="noopener">GitHub</a></p>
+  <p><a class="brand" href="./">zokor</a> is MIT-licensed and made by <a href="https://dolphlabs.com" rel="noopener">Dolphlabs</a>, for <a href="https://slang.dolphlabs.com" rel="noopener">slang</a>.</p>
+  <p class="foot-links"><a href="./guide/what-is-zokor">Docs</a><a href="./examples/">Examples</a><a href="./api/">API</a><a href="./llms.txt">llms.txt</a><a href="https://github.com/dolphlabs/zokor" rel="noopener">GitHub</a></p>
 </footer>
+<dialog class="search" id="search" aria-label="Search the documentation">
+  <form method="dialog" role="search">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></svg>
+    <input id="search-input" type="text" role="combobox" aria-expanded="true" aria-controls="search-results" aria-autocomplete="list" placeholder="What do you want to do?" autocomplete="off" spellcheck="false" aria-label="Search">
+    <button type="submit" aria-label="Close search">esc</button>
+  </form>
+  <div id="search-results" role="listbox" aria-label="Results"></div>
+</dialog>
 <script src="./app.js" defer></script>
+<script src="./home.js" defer></script>
 </body>
 </html>

@@ -2,110 +2,68 @@
 
 > A backend framework for slang.
 
-zokor exists for one reason: a service should spend its code on what it
-does, not on the plumbing every service rewrites — routing, configuration,
-error shapes, limits. It is opinionated about the things that go wrong
-when each service invents its own: **one error envelope**, **one place
-configuration is read**, **one router**.
+Zokor is a backend framework for Slang, with routing, sign-in, validation, Postgres, background jobs, WebSockets and metrics that work together.
 
-```slang
-import "http";
-import "zokor";
+## Start here
 
-gc struct App {
-    db: pg.Pool,
-    errors: zokor.Registry,
-}
+- [What zokor is](guide/what-is-zokor.md): What zokor does, who it is for, how it relates to the slang language, and the handful of ideas you need before writing your first service.
+- [Install](guide/install.md): Install the slang compiler and the zokor command, check that both work, and learn how to add zokor to a slang project you already have.
+- [Your first service](guide/first-service.md): Build a small, tested HTTP API with zokor from an empty folder: a route, stored data, input checks, a token, and automated tests.
+- [Project layout](guide/project-layout.md): How a zokor project is organised, when to use the small or the layered layout, and what zokor check enforces to keep it that way.
 
-fn show_org(c: zokor.Ctx[App]) -> http.Response {
-    guard let org = find_org(c.state.db, c.param("id")) else {
-        return zokor.respond(c.state.errors, "org.not_found", c.request_id);
-    }
-    return zokor.ok_json(encode(org));
-}
+## The basics
 
-let r = zokor.new_router(app);
-r.errors = reg;
-r.get("/orgs/:id", show_org);
-r.post("/orgs", create_org);
-```
+- [Routing](guide/routing.md): Match methods and paths to handlers in zokor, with path parameters, wildcards and groups, and see what the router answers on its own.
+- [Handlers and responses](guide/handlers.md): Read path parameters, query strings, headers and bodies from a zokor request, share state safely, and send back JSON, text or files.
+- [Middleware](guide/middleware.md): Run code before and after zokor handlers for authentication, limits and headers, attach it to groups or single routes, and pass values along.
+- [Errors](guide/errors.md): How zokor turns every failure into one JSON shape, how to register your own error codes, and how to change the shape if you already have one.
+- [Validation and JSON](guide/validation.md): Decode JSON bodies into slang structs, check their values, report every bad field at once, and read or build JSON with no declared shape.
+- [Configuration](guide/configuration.md): Load zokor settings from .env files and the environment, check them all at startup, use dev, test and prod profiles, and keep secrets hidden.
+- [Testing](guide/testing.md): Test zokor services by sending requests straight to the router: build requests, read responses and errors, and avoid sleeps and open ports.
 
-Middleware attaches to a **group**, not to every handler:
+## Users and access
 
-```slang
-r.get("/health", health);            // public
+- [Authentication](guide/authentication.md): Identify callers in zokor with JWTs, API keys, opaque bearer tokens or HTTP Basic, and choose the right one for browsers, apps and services.
+- [Sessions and passwords](guide/sessions.md): Sign people in from a browser with zokor: server-side sessions, safe cookies, CSRF protection, Argon2id passwords and hashes from old systems.
+- [Sign in with Google and others](guide/oauth.md): Add OAuth 2.0 and OpenID Connect sign-in to zokor with two handlers, for Google, Microsoft, GitHub, Okta, Auth0 or Keycloak accounts.
+- [Rate limits](guide/rate-limits.md): Limit how often each client can call a zokor service, by API key, user or address, and share the count across instances with Redis.
 
-let api = r.group("/api/v1");
-api.before(require_token);           // everything below is guarded
-api.get("/orgs/:id", show_org);
-api.post("/orgs", create_org);
+## Data and work
 
-let admin = api.group("/admin");     // nests: /api/v1/admin
-admin.before(require_admin);         // and keeps the parent's hooks
-admin.delete("/orgs/:id", drop_org);
-```
+- [Postgres](guide/postgres.md): Query Postgres from zokor into your own structs, run transactions that roll back safely, and turn database errors into clear responses.
+- [Migrations](guide/migrations.md): Change your Postgres schema with numbered SQL files that zokor applies once, in order and in a single transaction, from the CLI or at startup.
+- [Redis](guide/redis.md): Connect a zokor service to Redis, call it directly through slang's redis package, and see which zokor features can share state through it.
+- [Background jobs](guide/jobs.md): Run scheduled and queued work in zokor with time zones, retries and an optional Postgres queue that survives restarts and runs on any instance.
+- [Mail](guide/mail.md): Send email from zokor over SMTP with text, HTML and attachments, required TLS, and errors that tell you whether trying again could help.
 
-Middleware applies to routes registered **after** it, on that group, and
-each route keeps a copy — so adding a hook later cannot silently change
-a route that already exists. One route on its own:
-`r.guarded(Method.DELETE, "/orgs/:id", drop, [require_admin])`.
+## More HTTP
 
-A `before` can also **resolve** something for the handler, which is the
-point of doing authentication once at the edge:
+- [File uploads](guide/uploads.md): Accept files from forms in zokor with limits on type and size, filenames that are safe to store, and clear errors for anything unexpected.
+- [Static files](guide/static-files.md): Serve a folder of images, styles and scripts from a zokor service with caching, ranges and index pages, and no way out of the folder.
+- [Cookies](guide/cookies.md): Read and set cookies in zokor with safe defaults, sign them so they cannot be changed, and rotate signing keys without signing people out.
+- [Caching and compression](guide/caching.md): Save bandwidth in zokor with ETags and 304 answers, stop people overwriting each other's edits with If-Match, and gzip larger responses.
+- [Pagination](guide/pagination.md): Return long lists a page at a time in zokor with cursors or offsets, one response shape for both, and Link headers for the next page.
+- [Idempotency keys](guide/idempotency.md): Make retried POST requests safe in zokor so that a client that times out and tries again never creates the same order or payment twice.
+- [CORS and security headers](guide/browser-security.md): Let web pages on other origins call your zokor API with CORS, understand the security headers sent by default, and block MongoDB operators.
+- [Formats and redirects](guide/negotiation.md): Offer the same zokor resource as JSON or HTML depending on what the client accepts, and redirect safely, including to other websites.
 
-```slang
-fn require_token(c: zokor.Ctx[App]) -> opt[http.Response] {
-    guard let user = lookup(c.state.db, c.bearer()) else {
-        return some(zokor.respond(c.state.errors, "unauthorized", c.request_id));
-    }
-    c.set_local("user_id", user.id);     // the handler reads c.local("user_id")
-    return none;
-}
-```
+## Realtime
 
-`after` hooks run innermost first (the route's, then the router's), and
-they run even when a `before` stopped the request — so a logging hook
-cannot be skipped by a short circuit.
+- [WebSockets](guide/websockets.md): Hold live connections in zokor with WebSocket routes, rooms, broadcasting and safe defaults for slow, silent or crashed clients.
+- [Socket.IO](guide/socket-io.md): Serve socket.io-client 3 and 4 from zokor, with events, acknowledgements, namespaces, binary attachments and long polling as a fallback.
 
-Methods are a closed set: `r.get`, `r.post`, `r.put`, `r.patch`,
-`r.delete`, `r.head`, `r.options`, `r.trace`, `r.connect`, and
-`r.any([zokor.Method.GET, zokor.Method.POST], "/p", h)` for several at
-once. A verb the set does not contain answers `501`, not `404`: the
-path may well exist.
+## Running it
 
-`Router[S]` is generic over **your** state. A framework cannot know what
-your handlers need — a database pool, a config, your services — and
-before slang had generics the only way to reach them was to pass each as
-its own parameter. A real control plane ended up with a twelve-parameter
-`dispatch` that grew with every new service. Here it is one value you
-declare, and every handler receives it.
+- [The server](guide/server.md): Run a zokor service in production: time limits, size limits, HTTPS, proxies, request ids, request deadlines and shutting down without dropping work.
+- [Logging](guide/logging.md): Read zokor's logs in a terminal or as JSON, choose what is recorded, write your own lines, and see what is never logged for privacy.
+- [Health checks](guide/health.md): Tell Kubernetes or a load balancer when a zokor service is alive and when it is ready for traffic, with checks for each dependency.
+- [Metrics](guide/metrics.md): Expose zokor request counts and response times to Prometheus, add your own counters and gauges, and keep the number of series under control.
+- [Tracing](guide/tracing.md): Follow one request across several services with zokor traces, send spans to Jaeger, Tempo or Honeycomb, and choose how many to keep.
+- [OpenAPI](guide/openapi.md): Generate an OpenAPI 3.1 document from your zokor routes, describe requests and responses, and catch mistakes when the service starts.
 
-## What is in it
+## Reference
 
-| | |
-|---|---|
-| `Router[S]`, `Ctx[S]` | every HTTP method, `:params`, `*wildcards`, before/after middleware, automatic `HEAD` and `OPTIONS`, `Allow` on a 405 |
-| `Registry`, `respond*` | every HTTP failure code, one JSON envelope, field-level validation errors |
-| `load_config`, `require_*` | `.env` plus profiles, startup environment snapshot, per-variable validation, **every** problem reported at once |
-| `parse_form`, `c.upload` | multipart/form-data: limits, type and extension allowlists, filenames made safe |
-| `snake_keys`, `decode_failed`, `checker` | DTOs: wire names, decode errors as field errors, validation |
-| `Json`, `parse`, `jobj` | JSON you did not declare: walk it, build it, render it |
-| `upgrade`, `receive`, `sio_*` | WebSocket (RFC 6455) and Socket.IO, as a state machine you feed bytes |
-| `ok_json`, `created`, … | success responses with the headers they should carry |
-| `files_at`, `r.files(mount)` | static files: traversal-safe, ranges, validators, cache headers |
-| `r.compress(compression())` | gzip for clients that accept it, on bodies worth it |
-| `r.idempotency(store)` | idempotency keys: a retried POST gets the first answer, in memory or Redis |
-| `page_of`, `offset_page`, `cursor_page` | pagination: offset or keyset pages, one envelope, `Link` headers |
-| `rate_limiter_redis`, `token_store_redis`, `hub.share` | one limit, one token store and one set of sockets across every instance, over Redis |
-| `sessions_in_memory`, `sessions_redis`, `session_start`, `session_require` | browser logins: server-side sessions with idle and absolute limits, rotated at login, in memory or Redis |
-| `csrf_guard`, `csrf_check` | cross-site request forgery: refuses cross-origin writes from browsers, with no tokens in your pages |
-| `hash_password`, `check_password` | Argon2id password hashes, in the standard PHC format |
-| `new_jobs`, `every`, `handle`, `enqueue` | background jobs: cron schedules in a time zone, a retrying in-memory or Postgres queue |
-| `preconditions`, `etag_of`, `r.etags()` | conditional requests: `304 Not Modified`, `412` on a lost update, ETag and Last-Modified |
-| `redis_from_config` | a Redis pool from `REDIS_URL`, optional by default |
-| `mailer_from_config`, `new_mail`, `m.send` | SMTP mail: TLS or STARTTLS (required and verified), text, HTML and attachments, retryable or permanent errors |
-| `ServerConfig`, `listen_and_serve_with` | idle/header/body/write timeouts, safe defaults, all overridable |
-| `RateLimiter`, `rate_limit` | per-client sliding-window limits: `429`, `Retry-After`, the registered envelope |
-| `TokenStore`, `bearer_subject` | opaque bearer tokens: crypto-random, issue/lookup/revoke, optional TTL, safe across tasks |
-
-Every public symbol, one line each: [docs/api.txt](docs/api.txt).
+- [The zokor command](guide/cli.md): Every zokor command and its options: create projects, add features and routes, check the layout, watch for changes and run migrations.
+- [All settings](guide/settings.md): Every environment variable zokor reads, with its default and the function that reads it, for the server, security, sign-in, data and mail.
+- [Ports and fakes](guide/ports-and-fakes.md): Keep business rules apart from databases and outside services in zokor, so you can test them quickly and swap what is behind them.
+- [Using AI assistants](guide/agents.md): Give a coding assistant what it needs to write correct zokor code: a one-page guide, a compact API list and Markdown versions of every page.
