@@ -34,7 +34,8 @@
 .grass{left:0;bottom:-1px;width:100%;height:58px;fill:var(--turf)}
 .mound{z-index:2;pointer-events:none;right:max(4vw,calc(50vw - 640px));bottom:18px;width:clamp(290px,34vw,470px);height:clamp(76px,9vw,116px)}
 .mound-dirt{fill:#6E463C}
-.hero-zokor{position:absolute;right:calc(max(4vw,calc(50vw - 640px)) + clamp(290px,34vw,470px)/2 - clamp(190px,22vw,310px)/2);bottom:calc(18px + clamp(76px,9vw,116px)*.5);z-index:1;width:clamp(190px,22vw,310px);padding:0;border:0;background:none;overflow:clip;overflow-clip-margin:0;overflow-x:visible;-webkit-tap-highlight-color:transparent}
+/* cut only where the body goes into the mound: it jumps higher than its box */
+.hero-zokor{position:absolute;right:calc(max(4vw,calc(50vw - 640px)) + clamp(290px,34vw,470px)/2 - clamp(190px,22vw,310px)/2);bottom:calc(18px + clamp(76px,9vw,116px)*.5);z-index:1;width:clamp(190px,22vw,310px);padding:0;border:0;background:none;clip-path:inset(-60% -40% 0);-webkit-tap-highlight-color:transparent}
 .hero-zokor:focus-visible{border-radius:40px}
 .hero-body{display:block;margin-bottom:-24%;will-change:transform}
 .hero-zokor svg{overflow:visible;transform-origin:50% 92%}
