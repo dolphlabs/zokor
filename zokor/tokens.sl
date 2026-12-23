@@ -72,8 +72,7 @@ fn token_index(subject: str) -> bytes {
 
 // 32 random bytes as 64 lowercase hex characters.
 pub fn new_token() -> result[str, str] {
-    let r = crypto.rand(32);
-    guard let b = r else let e = err_of(r) {
+    guard let b = crypto.rand(32) else |e| {
         return err("no randomness for a token: " + e);
     }
     return ok(encoding.hex_encode(b));
@@ -96,8 +95,7 @@ impl TokenStore {
     }
 
     fn issue_shared(self: TokenStore, p: redis.Pool, subject: str) -> result[str, str] {
-        let r = new_token();
-        guard let tok = r else let e = err_of(r) {
+        guard let tok = new_token() else |e| {
             return err(e);
         }
         let dl = self.store_deadline(0);
@@ -107,18 +105,17 @@ impl TokenStore {
             push(cmd, to_bytes("PX"));
             push(cmd, to_bytes(to_str(self.ttl / 1000000 + 1)));
         }
-        let sr = redis.pool_do(p, cmd, dl);
-        guard let _s = sr else let e = err_of(sr) {
+        guard let _s = redis.pool_do(p, cmd, dl) else |e| {
             return err("token store: " + e);
         }
         let ar = redis.pool_do(p, [to_bytes("SADD"), token_index(subject), slot], dl);
-        guard let _a = ar else let e = err_of(ar) {
+        guard let _a = ar else |e| {
             return err("token store: " + e);
         }
         if self.ttl > 0 {
             let xr = redis.pool_do(p, [to_bytes("PEXPIRE"), token_index(subject),
                                        to_bytes(to_str(self.ttl / 1000000 + 1))], dl);
-            guard let _x = xr else let e = err_of(xr) {
+            guard let _x = xr else |e| {
                 return err("token store: " + e);
             }
         }
@@ -126,8 +123,7 @@ impl TokenStore {
     }
 
     pub fn issue_at(self: TokenStore, subject: str, now: int) -> result[str, str] {
-        let r = new_token();
-        guard let tok = r else let e = err_of(r) {
+        guard let tok = new_token() else |e| {
             return err(e);
         }
         mutex_lock(self.lock);

@@ -18,8 +18,7 @@ fn good_headers() -> map[str]str {
 }
 
 fn refusal(h: map[str]str) -> str {
-    let r = read(hs_req(h));
-    guard let _x = r else let e = err_of(r) {
+    guard let _x = read(hs_req(h)) else |e| {
         return e;
     }
     return "";
@@ -31,8 +30,7 @@ fn test_accept_key_rfc_example() {
 }
 
 fn test_reads_a_good_handshake() {
-    let r = read(hs_req(good_headers()));
-    guard let got = r else let e = err_of(r) {
+    guard let got = read(hs_req(good_headers())) else |e| {
         panic("expected a handshake: " + e);
     }
     assert(got.key == "dGhlIHNhbXBsZSBub25jZQ==");
@@ -82,8 +80,7 @@ fn test_refusals() {
     guard let preq = pr else {
         panic("post handshake test: bad test request");
     }
-    let r = read(preq);
-    guard let _x = r else let e = err_of(r) {
+    guard let _x = read(preq) else |e| {
         assert(e == "a WebSocket handshake must be a GET");
         return;
     }

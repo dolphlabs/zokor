@@ -566,8 +566,7 @@ fn test_serve_conn_client_ip_behind_a_trusted_proxy() {
 fn test_server_config_reports_bad_proxy_settings() {
     let c = cfg_of("TRUSTED_PROXIES=10.0.0.1/8\nPROXY_HEADER=x-real-ip\n");
     let _sc = server_config_from(c);
-    let r = check(c);
-    guard let _ok = r else let e = err_of(r) {
+    guard let _ok = check(c) else |e| {
         if strings.find(e, "TRUSTED_PROXIES") < 0 ||
            strings.find(e, "did you mean 10.0.0.0/8") < 0 ||
            strings.find(e, "PROXY_HEADER") < 0 {
@@ -919,8 +918,7 @@ fn test_max_connections_from_config() {
     assert(server_config_from(cfg_of("")).max_connections == 10000);
     let c = cfg_of("MAX_CONNECTIONS=lots\n");
     assert(server_config_from(c).max_connections == 10000);
-    let r = check(c);
-    guard let _ok = r else let e = err_of(r) {
+    guard let _ok = check(c) else |e| {
         assert(strings.contains(e, "MAX_CONNECTIONS"), e);
         return;
     }

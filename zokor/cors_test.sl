@@ -182,8 +182,7 @@ fn test_cors_from_config_reports_problems_and_stays_off() {
     let c = cfg_of("CORS_ORIGINS=*\nCORS_CREDENTIALS=true\nCORS_MAX_AGE=soon\n");
     let p = cors_from(c);
     assert(len(p.origins) == 0, "a policy with problems comes back off");
-    let r = check(c);
-    guard let _ok = r else let e = err_of(r) {
+    guard let _ok = check(c) else |e| {
         assert(strings.contains(e, "CORS_ORIGINS") && strings.contains(e, "CORS_MAX_AGE"), e);
         return;
     }

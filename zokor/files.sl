@@ -52,12 +52,10 @@ pub fn files_at(prefix: str, dir: str) -> result[FileMount, str] {
     if len(p) > 0 && !strings.has_prefix(p, "/") {
         return err("mount prefix '" + prefix + "' must start with /");
     }
-    let rr = fs.realpath(dir);
-    guard let root = rr else let e = err_of(rr) {
+    guard let root = fs.realpath(dir) else |e| {
         return err("static files directory '" + dir + "': " + e);
     }
-    let fr = fs.open(root);
-    guard let fd = fr else let e = err_of(fr) {
+    guard let fd = fs.open(root) else |e| {
         return err("static files directory '" + dir + "': " + e);
     }
     let st = fs.fstat(fd);
@@ -197,8 +195,7 @@ fn read_span(fd: i32, off: int, n: int) -> result[bytes, str] {
         if want > 65536 {
             want = 65536;
         }
-        let pr = fs.pread(fd, off + got, want);
-        guard let chunk = pr else let e = err_of(pr) {
+        guard let chunk = fs.pread(fd, off + got, want) else |e| {
             return err(e);
         }
         if len(chunk) == 0 {
@@ -247,7 +244,7 @@ fn answer_file[S](m: FileMount, c: Ctx[S], fd: i32, real: str) -> http.Response 
     }
     let br = read_span(fd, start, end - start);
     fs.close(fd);
-    guard let body = br else let e = err_of(br) {
+    guard let body = br else |e| {
         return respond_with(c.errors, "internal", "reading a static file: " + e, c.request_id);
     }
     let resp = bytes_of(200, content_type_for(real), body);

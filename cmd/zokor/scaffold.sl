@@ -140,12 +140,10 @@ fn make_dirs(dir: str) -> result[bool, str] {
     if len(dir) == 0 || os.is_dir(dir) {
         return ok(true);
     }
-    let up = make_dirs(parent_of(dir));
-    guard let _u = up else let e = err_of(up) {
+    guard let _u = make_dirs(parent_of(dir)) else |e| {
         return err(e);
     }
-    let r = fs.mkdir(dir);
-    guard let _m = r else let e = err_of(r) {
+    guard let _m = fs.mkdir(dir) else |e| {
         if os.is_dir(dir) {
             return ok(true);
         }
@@ -155,34 +153,30 @@ fn make_dirs(dir: str) -> result[bool, str] {
 }
 
 fn write_text(path: str, text: str) -> result[bool, str] {
-    let d = make_dirs(parent_of(path));
-    guard let _d = d else let e = err_of(d) {
+    guard let _d = make_dirs(parent_of(path)) else |e| {
         return err(e);
     }
-    let cr = fs.create(path);
-    guard let fd = cr else let e = err_of(cr) {
+    guard let fd = fs.create(path) else |e| {
         return err("cannot write " + path + ": " + e);
     }
     let wr = fs.write(fd as int, to_bytes(text));
     let _c = fs.close(fd as int);
-    guard let _w = wr else let e = err_of(wr) {
+    guard let _w = wr else |e| {
         return err("cannot write " + path + ": " + e);
     }
     return ok(true);
 }
 
 fn read_text(path: str) -> result[str, str] {
-    let sr = os.size(path);
-    guard let n = sr else let e = err_of(sr) {
+    guard let n = os.size(path) else |e| {
         return err("cannot read " + path + ": " + e);
     }
-    let orr = fs.open(path);
-    guard let fd = orr else let e = err_of(orr) {
+    guard let fd = fs.open(path) else |e| {
         return err("cannot read " + path + ": " + e);
     }
     let rr = fs.read(fd as int, n);
     let _c = fs.close(fd as int);
-    guard let b = rr else let e = err_of(rr) {
+    guard let b = rr else |e| {
         return err("cannot read " + path + ": " + e);
     }
     return ok(to_str(b));
@@ -214,8 +208,7 @@ fn write_group(root: str, ts: [Template], v: Vars, overwrite: [str]) -> result[[
     }
     for t in ts {
         let rel = subst(t.path, v);
-        let w = write_text(under(root, rel), subst(joined(t.lines), v));
-        guard let _ok = w else let e = err_of(w) {
+        guard let _ok = write_text(under(root, rel), subst(joined(t.lines), v)) else |e| {
             return err(e);
         }
         push(written, rel);
@@ -280,14 +273,12 @@ fn insert_before(text: str, marker: str, lines: [str], file: str) -> result[str,
 
 fn wire(root: str, file: str, edits: [Edit]) -> result[bool, str] {
     let path = under(root, file);
-    let rr = read_text(path);
-    guard let text = rr else let e = err_of(rr) {
+    guard let text = read_text(path) else |e| {
         return err(e);
     }
     let cur = text;
     for e in edits {
-        let ir = insert_before(cur, e.marker, e.lines, file);
-        guard let next = ir else let why = err_of(ir) {
+        guard let next = insert_before(cur, e.marker, e.lines, file) else |why| {
             return err(why);
         }
         cur = next;
@@ -332,13 +323,12 @@ fn feature_edits(v: Vars, pg: bool) -> [[Edit]] {
 
 fn add_feature_at(root: str, v: Vars) -> result[[str], str] {
     let pg = uses_postgres(root);
-    let fr = write_group(root, feature_templates(), v, []);
-    guard let written = fr else let e = err_of(fr) {
+    guard let written = write_group(root, feature_templates(), v, []) else |e| {
         return err(e);
     }
     if pg {
         let pr = write_group(root, pg_feature_templates(), v, paths_of(pg_feature_templates()));
-        guard let more = pr else let e = err_of(pr) {
+        guard let more = pr else |e| {
             return err(e);
         }
         for m in more {
@@ -348,12 +338,10 @@ fn add_feature_at(root: str, v: Vars) -> result[[str], str] {
         }
     }
     let edits = feature_edits(v, pg);
-    let a = wire(root, "src/platform/app/app.sl", edits[0]);
-    guard let _a = a else let e = err_of(a) {
+    guard let _a = wire(root, "src/platform/app/app.sl", edits[0]) else |e| {
         return err(e);
     }
-    let m = wire(root, "src/main.sl", edits[1]);
-    guard let _m = m else let e = err_of(m) {
+    guard let _m = wire(root, "src/main.sl", edits[1]) else |e| {
         return err(e);
     }
     return ok(written);
@@ -399,13 +387,12 @@ fn new_project(name: str, pg: bool, git: str, tag: str) -> result[[str], str] {
     let pin = "pkg zokor git " + git + " tag " + tag + " dir zokor";
     let v = Vars { service: name, feature: "notes", feature_cap: "Notes", entity: "note",
                    entity_cap: "Note", seq: "001", pin: pin };
-    let pr = write_group(name, project_templates(), v, []);
-    guard let written = pr else let e = err_of(pr) {
+    guard let written = write_group(name, project_templates(), v, []) else |e| {
         return err(e);
     }
     if pg {
         let over = write_group(name, pg_project_templates(), v, paths_of(pg_project_templates()));
-        guard let more = over else let e = err_of(over) {
+        guard let more = over else |e| {
             return err(e);
         }
         for m in more {
@@ -414,8 +401,7 @@ fn new_project(name: str, pg: bool, git: str, tag: str) -> result[[str], str] {
             }
         }
     }
-    let fr = add_feature_at(name, v);
-    guard let feature_files = fr else let e = err_of(fr) {
+    guard let feature_files = add_feature_at(name, v) else |e| {
         return err(e);
     }
     for f in feature_files {

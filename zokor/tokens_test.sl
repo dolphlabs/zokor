@@ -12,8 +12,7 @@ fn tok_me(c: Ctx[TokApp]) -> http.Response {
 }
 
 fn tok_must_issue(s: TokenStore, subject: str) -> str {
-    let r = s.issue(subject);
-    guard let t = r else let e = err_of(r) {
+    guard let t = s.issue(subject) else |e| {
         panic("issue: " + e);
     }
     return t;

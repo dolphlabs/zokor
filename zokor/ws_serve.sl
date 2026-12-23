@@ -92,8 +92,7 @@ fn ws_handshake[S](r: Router[S], c: Ctx[S], rt: Route[S]) -> http.Response {
         }
         id = new_session_id();
     }
-    let ur = upgrade(c.req, wr.rules);
-    guard let accept = ur else let e = err_of(ur) {
+    guard let accept = upgrade(c.req, wr.rules) else |e| {
         return http.with_header(respond_with(r.errors, "bad_request", e, c.request_id),
                                 "sec-websocket-version", "13");
     }
@@ -196,8 +195,7 @@ fn new_ws_session(rules: WsRules) -> WsSession {
 // arrival order, each finished before the next starts.
 fn ws_feed[S](r: Router[S], wr: WsRoute[S], s: Socket, ss: WsSession,
               chunk: bytes, lg: Logger) {
-    let got = receive(ss.conn, chunk);
-    guard let msgs = got else let why = err_of(got) {
+    guard let msgs = receive(ss.conn, chunk) else |why| {
         s.enqueue_frame(close_because(ss.conn, why));
         s.finish("protocol error");
         ss.code = 1002;
@@ -229,8 +227,7 @@ fn ws_feed_messages[S](r: Router[S], wr: WsRoute[S], s: Socket, ss: WsSession,
         } else if m.kind == Incoming.Text || m.kind == Incoming.Binary {
             guard let on_message = wr.message else { continue; }
             if !ss.done && s.is_open() {
-                let jr = join_wait(spawn ws_deliver(on_message, r.state, s, m));
-                guard let _ok = jr else let pe = err_of(jr) {
+                guard let _ok = join_wait(spawn ws_deliver(on_message, r.state, s, m)) else |pe| {
                     lg.error("WebSocket", "message handler panicked on " + s.route +
                              " (" + s.id + "): " + pe);
                     s.close(1011, "internal error");
@@ -286,8 +283,7 @@ fn ws_session[S](r: Router[S], c: &mut link, buf: wire, filled: int,
             }
             while !p.done && len(p.failed) == 0 {
                 if len(chunk) == 0 {
-                    let rr = c.recv(buf, deadline);
-                    guard let n = rr else let e = err_of(rr) {
+                    guard let n = c.recv(buf, deadline) else |e| {
                         p.failed = to_str(e);
                         break;
                     }
@@ -299,7 +295,7 @@ fn ws_session[S](r: Router[S], c: &mut link, buf: wire, filled: int,
                 }
                 let got = receive(ss.conn, chunk);
                 chunk = b"";
-                guard let msgs = got else let why = err_of(got) {
+                guard let msgs = got else |why| {
                     p.failed = why;
                     break;
                 }
@@ -335,8 +331,7 @@ fn ws_session[S](r: Router[S], c: &mut link, buf: wire, filled: int,
             sio_forget(so, s.id);
         }
     }
-    let sr = c.split();
-    guard let w = sr else let se = err_of(sr) {
+    guard let w = c.split() else |se| {
         lg.error("WebSocket", "cannot split the connection: " + to_str(se));
         s.finish("split failed");
         ws_end(r, wr, s, 1011, "internal error");
@@ -381,8 +376,7 @@ fn ws_session[S](r: Router[S], c: &mut link, buf: wire, filled: int,
                 ss.reason = s.close_reason;
             }
         }
-        let rr = c.recv(buf, ws_deadline(rules, next_ping, pinged, closing));
-        guard let n = rr else let e = err_of(rr) {
+        guard let n = c.recv(buf, ws_deadline(rules, next_ping, pinged, closing)) else |e| {
             if e != fault_timeout() {
                 if proc.shutdown_requested() && closing == 0 {
                     // SIGTERM wakes every read: say goodbye properly, so
@@ -436,9 +430,8 @@ fn ws_session[S](r: Router[S], c: &mut link, buf: wire, filled: int,
 // on_close, isolated like a message, then out of every hub.
 fn ws_end[S](r: Router[S], wr: WsRoute[S], s: Socket, code: int, reason: str) {
     if let on_close = wr.closed {
-        let jr = join_wait(spawn ws_close_hook(on_close, r.state, s, code, reason));
-        if let _ok = jr {
-        } else let pe = err_of(jr) {
+        if let _ok = join_wait(spawn ws_close_hook(on_close, r.state, s, code, reason)) {
+        } else |pe| {
             r.ready.logger.error("WebSocket", "close handler panicked on " + s.route +
                                  " (" + s.id + "): " + pe);
         }

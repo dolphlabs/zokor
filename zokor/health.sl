@@ -117,12 +117,11 @@ fn begin_run[S](ch: ReadyCheck[S], state: S, lg: Logger) -> int {
 // then records the outcome.
 fn run_check[S](ch: ReadyCheck[S], state: S, lg: Logger) {
     let h = spawn call_check(ch.check, state);
-    let jr = join_wait(h);
-    guard let r = jr else let pe = err_of(jr) {
+    guard let r = join_wait(h) else |pe| {
         record_run(ch, false, "panicked: " + pe, lg);
         return;
     }
-    guard let _v = r else let e = err_of(r) {
+    guard let _v = r else |e| {
         let why = e;
         if len(why) == 0 {
             why = "failed";

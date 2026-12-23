@@ -26,8 +26,7 @@ fn au_secret_a() -> str { return "secret-a-0123456789abcdef0123456789"; }
 fn au_secret_b() -> str { return "secret-b-0123456789abcdef0123456789"; }
 
 fn au_jwt(secrets: [str]) -> JwtAuth {
-    let r = jwt_auth(secrets);
-    guard let a = r else let e = err_of(r) { panic(e); }
+    guard let a = jwt_auth(secrets) else |e| { panic(e); }
     return a;
 }
 
@@ -36,14 +35,13 @@ fn au_now() -> int {
 }
 
 fn au_token(claims: AuClaims, a: JwtAuth) -> str {
-    let r = sign_token(claims, a);
-    guard let t = r else let e = err_of(r) { panic(e); }
+    guard let t = sign_token(claims, a) else |e| { panic(e); }
     return t;
 }
 
 fn au_me(c: Ctx[AuState]) -> http.Response {
     let r: result[AuClaims, http.Response] = bearer_claims(c, c.state.jwt);
-    guard let claims = r else let deny = err_of(r) {
+    guard let claims = r else |deny| {
         return deny;
     }
     return text(200, claims.sub + ":" + claims.role);
@@ -68,7 +66,7 @@ fn au_api(c: Ctx[AuState]) -> http.Response {
 
 fn au_router(a: JwtAuth) -> Router[AuState] {
     let kr = api_keys(["billing:bbbbbbbbbbbbbbbbbbbbbbbbbbbb", "search:ssssssssssssssssssssssssssss"]);
-    guard let keys = kr else let e = err_of(kr) { panic(e); }
+    guard let keys = kr else |e| { panic(e); }
     let r = new_router(AuState { jwt: a, keys: keys });
     r.get("/me", au_me);
     r.get("/admin", au_basic);
@@ -121,8 +119,7 @@ fn test_token_problem_names_the_reason_for_logs() {
 }
 
 fn au_full_token(f: AuFull, a: JwtAuth) -> str {
-    let r = sign_token(f, a);
-    guard let t = r else let e = err_of(r) { panic(e); }
+    guard let t = sign_token(f, a) else |e| { panic(e); }
     return t;
 }
 
@@ -155,15 +152,13 @@ fn test_secret_rotation() {
 }
 
 fn test_jwt_secrets_must_be_long_and_present() {
-    let r = jwt_auth(["short"]);
-    guard let _a = r else let e = err_of(r) {
+    guard let _a = jwt_auth(["short"]) else |e| {
         assert(strings.contains(e, "32 or more"), e);
         let c = cfg_of("JWT_SECRETS=\nJWT_LEEWAY=forever\n");
         let a = jwt_auth_from(c);
         assert(len(a.keys) == 0);
         assert(token_problem("x.y.z", a, 0) == "no JWT secret configured");
-        let ck = check(c);
-        guard let _ok = ck else let e2 = err_of(ck) {
+        guard let _ok = check(c) else |e2| {
             assert(strings.contains(e2, "JWT_SECRETS"), e2);
             return;
         }
@@ -208,10 +203,9 @@ fn test_api_keys_name_the_client() {
 
 fn test_api_key_entries_are_checked() {
     let short = api_keys(["a:short"]);
-    guard let _k = short else let e = err_of(short) {
+    guard let _k = short else |e| {
         assert(strings.contains(e, "24 or more"), e);
-        let nameless = api_keys(["0123456789abcdef0123456789"]);
-        guard let _n = nameless else let e2 = err_of(nameless) {
+        guard let _n = api_keys(["0123456789abcdef0123456789"]) else |e2| {
             assert(strings.contains(e2, "name:key"), e2);
             return;
         }

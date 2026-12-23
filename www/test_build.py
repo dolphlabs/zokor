@@ -169,9 +169,8 @@ class SearchMetadataTests(unittest.TestCase):
     def test_code_uses_the_current_way_to_name_an_error(self):
         # `else |e| {` since slang 0.3.0, not `else let e = err_of(r) {`.
         sources = list((WWW / "content").glob("*.md"))
-        sources += (WWW / "demo").rglob("*.sl")
-        sources += (ROOT / "examples").rglob("*.sl")
-        sources += (ROOT / "cmd/zokor/templates").rglob("*.sl")
+        for folder in ("zokor", "cmd", "examples", "bench", "www/demo"):
+            sources += (ROOT / folder).rglob("*.sl")
         sources += [ROOT / "README.md", ROOT / "docs/llms-small.txt"]
         for path in sources:
             self.assertNotRegex(path.read_text(encoding="utf-8"),

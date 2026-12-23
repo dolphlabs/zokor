@@ -97,8 +97,7 @@ fn take(c: Scan, wildcards: bool, cap: int, no_params: [str]) -> result[Media, s
         let is_quoted = c.b[c.pos] == 34;
         let value = "";
         if is_quoted {
-            let parsed = quoted(c);
-            guard let v = parsed else let e = err_of(parsed) { return err(e); }
+            guard let v = quoted(c) else |e| { return err(e); }
             value = v;
         } else {
             value = word(c);
@@ -108,8 +107,7 @@ fn take(c: Scan, wildcards: bool, cap: int, no_params: [str]) -> result[Media, s
             if !wildcards { return err("q is a request preference, not an offered media parameter"); }
             if seen_q { return err("duplicate q parameter"); }
             if is_quoted { return err("q must be an unquoted quality value"); }
-            let parsed = quality(value);
-            guard let v = parsed else let e = err_of(parsed) { return err(e); }
+            guard let v = quality(value) else |e| { return err(e); }
             q = v; seen_q = true;
         } else {
             let i = 0;
@@ -126,8 +124,7 @@ fn take(c: Scan, wildcards: bool, cap: int, no_params: [str]) -> result[Media, s
 pub fn media(value: str, max_params: int) -> result[Media, str] {
     let c = Scan { text: value, b: to_bytes(value), pos: 0 };
     let no_params: [str] = [];
-    let parsed = take(c, false, max_params, no_params);
-    guard let m = parsed else let e = err_of(parsed) { return err(e); }
+    guard let m = take(c, false, max_params, no_params) else |e| { return err(e); }
     if c.pos != len(c.b) { return err("unexpected bytes after offered media type"); }
     return ok(m);
 }
@@ -145,7 +142,7 @@ pub fn ranges(value: str, max_bytes: int, max_ranges: int, max_params: int) -> r
         if members > max_ranges { return err("Accept exceeds max_ranges"); }
         if c.b[c.pos] == 44 { c.pos += 1; continue; }
         let parsed = take(c, true, max_params, no_params);
-        guard let m = parsed else let e = err_of(parsed) { return err("range " + to_str(members) + ": " + e); }
+        guard let m = parsed else |e| { return err("range " + to_str(members) + ": " + e); }
         push(out, m);
         if c.pos < len(c.b) {
             if c.b[c.pos] != 44 { return err("expected comma between media ranges"); }
@@ -179,8 +176,7 @@ pub fn choose(header: opt[str], types: [str], subtypes: [str], params: [[str]],
         if len(offered) % 2 != 0 { return err("negotiator has an incomplete parameter pair"); }
     }
     guard let value = header else { return ok(0); }
-    let parsed = ranges(value, max_bytes, max_ranges, max_params);
-    guard let list = parsed else let e = err_of(parsed) { return err(e); }
+    guard let list = ranges(value, max_bytes, max_ranges, max_params) else |e| { return err(e); }
     let best = -1;
     let best_q = 0;
     let best_specific = -1;

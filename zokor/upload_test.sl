@@ -26,16 +26,14 @@ fn ct() -> str {
 }
 
 fn parsed(body: bytes, rules: UploadRules) -> Form {
-    let r = parse_form(ct(), body, rules);
-    guard let f = r else let e = err_of(r) {
+    guard let f = parse_form(ct(), body, rules) else |e| {
         panic("expected a form, got " + e.code + ": " + e.detail);
     }
     return f;
 }
 
 fn failure(body: bytes, rules: UploadRules) -> FormError {
-    let r = parse_form(ct(), body, rules);
-    guard let _f = r else let e = err_of(r) {
+    guard let _f = parse_form(ct(), body, rules) else |e| {
         return e;
     }
     panic("expected a failure");
@@ -187,12 +185,11 @@ fn test_size_limits_map_to_413() {
 }
 
 fn test_wrong_media_type_and_malformed_body() {
-    let r = parse_form("application/json", to_bytes("{}"), default_uploads());
-    guard let _f = r else let e = err_of(r) {
+    guard let _f = parse_form("application/json", to_bytes("{}"), default_uploads()) else |e| {
         assert(e.code == "unsupported_media_type");
         let r2 = parse_form(ct(), to_bytes("not multipart at all"),
                             default_uploads());
-        guard let _f2 = r2 else let e2 = err_of(r2) {
+        guard let _f2 = r2 else |e2| {
             assert(e2.code == "bad_request");
             return;
         }
@@ -285,8 +282,7 @@ fn test_ctx_form_and_upload() {
         deadline_ns: 0,
         cx: none
     };
-    let r2 = c2.upload(default_uploads());
-    guard let _f2 = r2 else let e = err_of(r2) {
+    guard let _f2 = c2.upload(default_uploads()) else |e| {
         assert(e.code == "method_not_allowed");
         // but `form` itself does not care about the verb
         let r3 = c2.form(uploads_allowing(["image/png"]));

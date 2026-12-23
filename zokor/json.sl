@@ -1545,7 +1545,7 @@ pub fn to_camel(s: str) -> str {
 // webhook, a passthrough, a field that belongs to another service.
 //
 //     let r = zokor.json_body(c);
-//     guard let body = r else let e = err_of(r) {
+//     guard let body = r else |e| {
 //         return zokor.respond_with(c.state.errors, e.code, e.detail,
 //                                   c.request_id);
 //     }
@@ -1565,8 +1565,7 @@ pub fn parse_body(content_type: str, body: bytes) -> result[Json, FormError] {
             detail: "the request body is empty"
         });
     }
-    let r = parse(to_str(body));
-    guard let j = r else let e = err_of(r) {
+    guard let j = parse(to_str(body)) else |e| {
         return err(FormError { code: "malformed_json", detail: e });
     }
     return ok(j);
@@ -1586,7 +1585,7 @@ fn ends_with_json(ct: str) -> bool {
 // with the offending field named where the message carries one:
 //
 //     let r: result[CreateOrg, str] = json.decode(c.body_str());
-//     guard let dto = r else let e = err_of(r) {
+//     guard let dto = r else |e| {
 //         return zokor.decode_failed(c.state.errors, e, c.request_id);
 //     }
 pub fn decode_failed(reg: Registry, why: str,
@@ -1806,8 +1805,7 @@ impl Checker {
         if len(s) == 0 {
             return s;
         }
-        let r = valid.is_email(s);
-        guard let _ok = r else let e = err_of(r) {
+        guard let _ok = valid.is_email(s) else |e| {
             self.note(key, e);
             return s;
         }
@@ -1819,8 +1817,7 @@ impl Checker {
         if len(s) == 0 {
             return s;
         }
-        let r = valid.is_url(s);
-        guard let _ok = r else let e = err_of(r) {
+        guard let _ok = valid.is_url(s) else |e| {
             self.note(key, e);
             return s;
         }
@@ -1832,8 +1829,7 @@ impl Checker {
         if len(s) == 0 {
             return s;
         }
-        let r = valid.is_uuid(s);
-        guard let _ok = r else let e = err_of(r) {
+        guard let _ok = valid.is_uuid(s) else |e| {
             self.note(key, e);
             return s;
         }
@@ -1846,8 +1842,7 @@ impl Checker {
         if len(s) == 0 {
             return s;
         }
-        let r = valid.is_one_of(s, allowed);
-        guard let _ok = r else let e = err_of(r) {
+        guard let _ok = valid.is_one_of(s, allowed) else |e| {
             self.note(key, e);
             return s;
         }

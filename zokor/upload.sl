@@ -9,7 +9,7 @@
 //     fn avatar(c: zokor.Ctx[App]) -> http.Response {
 //         let rules = zokor.uploads_allowing(["image/png", "image/jpeg"]);
 //         let r = c.form(rules);
-//         guard let form = r else let e = err_of(r) {
+//         guard let form = r else |e| {
 //             return zokor.respond_with(c.state.errors, e.code, e.detail,
 //                                       c.request_id);
 //         }
@@ -109,8 +109,7 @@ pub fn with_extensions(r: UploadRules, exts: [str]) -> UploadRules {
 
 pub fn parse_form(content_type: str, body: bytes,
                   rules: UploadRules) -> result[Form, FormError] {
-    let br = multipart.boundary_of(content_type);
-    guard let boundary = br else let e = err_of(br) {
+    guard let boundary = multipart.boundary_of(content_type) else |e| {
         return err(FormError { code: "unsupported_media_type", detail: e });
     }
     if len(body) > rules.limits.max_total_bytes {
@@ -120,8 +119,7 @@ pub fn parse_form(content_type: str, body: bytes,
                     to_str(rules.limits.max_total_bytes) + " bytes"
         });
     }
-    let pr = multipart.parse(body, boundary, rules.limits);
-    guard let parsed = pr else let e = err_of(pr) {
+    guard let parsed = multipart.parse(body, boundary, rules.limits) else |e| {
         return err(FormError { code: code_for(e), detail: e });
     }
 

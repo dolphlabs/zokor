@@ -165,8 +165,7 @@ fn otlp_headers(raw: str) -> result[map[str]str, str] {
 pub fn span_exporter_from(cfg: Config) -> result[SpanExporter, str] {
     let sc = span_exporter_config(str_or(cfg, "OTEL_EXPORTER_OTLP_ENDPOINT", ""),
                                   str_or(cfg, "OTEL_SERVICE_NAME", ""));
-    let hr = otlp_headers(str_or(cfg, "OTEL_EXPORTER_OTLP_HEADERS", ""));
-    guard let headers = hr else let e = err_of(hr) {
+    guard let headers = otlp_headers(str_or(cfg, "OTEL_EXPORTER_OTLP_HEADERS", "")) else |e| {
         return err(e);
     }
     sc.headers = headers;
@@ -315,7 +314,7 @@ impl SpanExporter {
         if let resp = r {
             good = resp.status >= 200 && resp.status < 300;
             why = "status " + to_str(resp.status);
-        } else let e = err_of(r) {
+        } else |e| {
             why = e;
         }
         mutex_lock(self.lock);
@@ -378,20 +377,17 @@ pub fn traced_send(e: SpanExporter, ctx: TraceContext, req: httpc.Request,
                    deadline: until) -> result[httpc.Response, str] {
     let sp = e.start_kind(ctx, req.method, tracewire.KIND_CLIENT);
     if sp.done {
-        let tr = trace_request(ctx, req);
-        guard let plain = tr else let te = err_of(tr) {
+        guard let plain = trace_request(ctx, req) else |te| {
             return err(te);
         }
         return httpc.send(plain, deadline);
     }
     sp.attr("http.request.method", req.method).attr("server.address", tracewire.url_host(req.url));
-    let hr = traced_as(sp.ctx, req);
-    guard let out = hr else let te = err_of(hr) {
+    guard let out = traced_as(sp.ctx, req) else |te| {
         sp.fail(te).finish();
         return err(te);
     }
-    let r = httpc.send(out, deadline);
-    guard let resp = r else let se = err_of(r) {
+    guard let resp = httpc.send(out, deadline) else |se| {
         sp.fail(se).finish();
         return err(se);
     }

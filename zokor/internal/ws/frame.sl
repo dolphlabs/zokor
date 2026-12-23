@@ -94,8 +94,7 @@ pub fn decode(buf: bytes, from: int, max_payload: int,
     if (b0 & 112) != 0 {
         return err("reserved bits set with no extension negotiated");
     }
-    let opr = op_of(b0 & 15);
-    guard let op = opr else let e = err_of(opr) {
+    guard let op = op_of(b0 & 15) else |e| {
         return err(e);
     }
     let masked = (b1 & 128) != 0;

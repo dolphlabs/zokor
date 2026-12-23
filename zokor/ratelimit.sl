@@ -229,12 +229,10 @@ impl RateLimiter {
 
     fn check_shared(self: RateLimiter, p: redis.Pool, key: str) -> result[RateCheck, str] {
         let dl = until_of(time.mono() + self.timeout);
-        let mr = crypto.rand(16);
-        guard let member = mr else let e = err_of(mr) {
+        guard let member = crypto.rand(16) else |e| {
             return err(e);
         }
-        let cr = redis.acquire(p, dl);
-        guard let conn = cr else let e = err_of(cr) {
+        guard let conn = redis.acquire(p, dl) else |e| {
             return err(e);
         }
         let window_us = self.window / 1000;
@@ -245,7 +243,7 @@ impl RateLimiter {
                                [to_bytes(to_str(window_us)), to_bytes(to_str(self.limit)),
                                 to_bytes(encoding.hex_encode(member))], dl);
         redis.release(p, conn);
-        guard let reply = rr else let e = err_of(rr) {
+        guard let reply = rr else |e| {
             return err(e);
         }
         if len(reply.items) != 3 {

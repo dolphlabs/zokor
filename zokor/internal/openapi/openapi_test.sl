@@ -1,6 +1,6 @@
 fn test_route_templates_follow_router_segment_normalization() {
     let made = route("GET /orgs//:org/users/:id/", 1000);
-    guard let r = made else let e = err_of(made) { panic(e); }
+    guard let r = made else |e| { panic(e); }
     assert(r.method == "get" && r.template == "/orgs/{org}/users/{id}" && r.shape == "/orgs/{}/users/{}");
     assert(len(r.names) == 2 && r.names[0] == "org" && r.names[1] == "id");
 }
@@ -31,6 +31,6 @@ fn test_ordering_handles_large_input_without_changing_the_source() {
 
 fn test_route_segment_count_is_bounded_before_materializing_segments() {
     let made = route("GET /a/b/c", 2);
-    guard let _r = made else let e = err_of(made) { assert(e == "path segments exceed max_collection_entries"); return; }
+    guard let _r = made else |e| { assert(e == "path segments exceed max_collection_entries"); return; }
     panic("segment cap ignored");
 }

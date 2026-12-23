@@ -102,8 +102,7 @@ fn add_route_at(root: str, feature: str, method: str, path: str, handler: str) -
     if !os.is_file(server) {
         return err("no " + server + ": add the feature first (zokor add feature " + feature + ")");
     }
-    let sr = read_text(server);
-    guard let text = sr else let e = err_of(sr) {
+    guard let text = read_text(server) else |e| {
         return err(e);
     }
     if strings.contains(text, "fn " + handler + "(") {
@@ -115,7 +114,7 @@ fn add_route_at(root: str, feature: str, method: str, path: str, handler: str) -
                    ": nothing was written");
     }
     let ir = insert_before(text, "// zokor:routes", [reg], "src/" + feature + "/server/server.sl");
-    guard let wired = ir else let e = err_of(ir) {
+    guard let wired = ir else |e| {
         return err(e);
     }
     let full = "/" + feature + path;
@@ -128,7 +127,7 @@ fn add_route_at(root: str, feature: str, method: str, path: str, handler: str) -
         "}"
     ];
     let w = write_text(server, strings.trim_end(wired) + "\n" + strings.join(stub, "\n") + "\n");
-    guard let _w = w else let e = err_of(w) {
+    guard let _w = w else |e| {
         return err(e);
     }
     let written = ["src/" + feature + "/server/server.sl"];
@@ -149,7 +148,7 @@ fn add_route_at(root: str, feature: str, method: str, path: str, handler: str) -
             "}"
         ];
         let tw = write_text(tests, strings.trim_end(ttext) + "\n" + strings.join(test, "\n") + "\n");
-        guard let _t = tw else let e = err_of(tw) {
+        guard let _t = tw else |e| {
             return err(e);
         }
         push(written, "src/" + feature + "/server/server_test.sl");

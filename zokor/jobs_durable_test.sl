@@ -16,13 +16,12 @@ fn jd_live(test: str) -> opt[pg.Pool] {
         println("skip " + test + " (ZOKOR_TEST_DATABASE_URL is not set)");
         return none;
     }
-    let pr = pg_from_config(cfg_of("DATABASE_URL=" + url + "\nDB_POOL_SIZE=8\n"));
-    guard let p = pr else let e = err_of(pr) {
+    guard let p = pg_from_config(cfg_of("DATABASE_URL=" + url + "\nDB_POOL_SIZE=8\n")) else |e| {
         println("skip " + test + " (" + e + ")");
         return none;
     }
     let dropped = pg.pool_exec(p, "drop table if exists zokor_jobs; drop table if exists zokor_job_turns", jd_dl());
-    guard let _d = dropped else let e = err_of(dropped) {
+    guard let _d = dropped else |e| {
         println("skip " + test + " (" + e + ")");
         return none;
     }
@@ -46,7 +45,7 @@ fn jd_row(p: pg.Pool, id: int) -> opt[JdRow] {
     let r: result[opt[JdRow], str] = query_one(p,
         "select attempt, dead_at is not null as dead, last_error from zokor_jobs where id = $1",
         [pg.arg_int(id)], jd_dl());
-    guard let row = r else let e = err_of(r) {
+    guard let row = r else |e| {
         println("jd_row: " + e);
         assert(false);
         return none;
@@ -72,8 +71,7 @@ struct JdNew {
 }
 
 fn jd_tx_body(c: pg.Conn, n: JdNew) -> result[int, str] {
-    let r = enqueue_tx(c, "mail", n.payload, timez.now(), jd_dl());
-    guard let _id = r else let e = err_of(r) {
+    guard let _id = enqueue_tx(c, "mail", n.payload, timez.now(), jd_dl()) else |e| {
         return err(e);
     }
     if n.fail {
@@ -86,8 +84,7 @@ fn test_durable_refuses_a_missing_table_and_names_the_fix() {
     guard let p = jd_live("test_durable_refuses_a_missing_table_and_names_the_fix") else { return; }
     assert((pg.pool_exec(p, "drop table zokor_jobs; drop table zokor_job_turns", jd_dl()) ?? -1) >= 0);
     let j = new_jobs(js_state());
-    let r = j.durable(p);
-    guard let _x = r else let e = err_of(r) {
+    guard let _x = j.durable(p) else |e| {
         assert(contains(e, "zokor.jobs_schema()"));
         pg_close(p);
         return;
@@ -100,7 +97,7 @@ fn test_jobs_schema_applies_as_a_migration() {
     assert((pg.pool_exec(p, "drop table zokor_jobs; drop table zokor_job_turns; drop table if exists zokor_schema_migrations",
                          jd_dl()) ?? -1) >= 0);
     let r = migrate(p, [new_migration(1, "1_zokor_jobs.sql", jobs_schema())], jd_dl());
-    guard let n = r else let e = err_of(r) {
+    guard let n = r else |e| {
         println(e);
         assert(false);
         return;
@@ -214,8 +211,7 @@ fn test_durable_claim_skips_a_locked_row_without_waiting() {
                         [pg.arg_int(locked)], jd_dl());
     guard let _h = held else { assert(false); return; }
 
-    let r = j.poll();
-    guard let n = r else let e = err_of(r) {
+    guard let n = j.poll() else |e| {
         println("poll blocked on the locked row: " + e);
         assert(false);
         return;
@@ -353,7 +349,7 @@ fn test_durable_leaves_a_kind_it_does_not_handle() {
 
 fn jd_other_kind(c: pg.Conn, n: JdNew) -> result[int, str] {
     let r = enqueue_tx(c, "from_the_next_deploy", n.payload, timez.now(), jd_dl());
-    guard let _id = r else let e = err_of(r) {
+    guard let _id = r else |e| {
         return err(e);
     }
     return ok(1);
@@ -515,8 +511,7 @@ fn jd_huge_error(c: JobCtx[JState]) -> result[int, str] {
 
 fn test_in_memory_queue_has_no_durable_counts() {
     let j = new_jobs(js_state());
-    let r = j.pending(jd_dl());
-    guard let _n = r else let e = err_of(r) {
+    guard let _n = j.pending(jd_dl()) else |e| {
         assert(contains(e, "durable()"));
         assert((j.poll() ?? -1) == 0);
         return;

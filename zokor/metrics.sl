@@ -275,8 +275,7 @@ fn metrics_request_core[S](r: Router[S], req: http.Request, rid: str, client: st
 fn metrics_frame[S](r: Router[S], m: Metrics, f: http.WireFrame, rid: str, client: str) -> Served {
     if metrics_scrape(f.method, f.path, m) { return r.serve_frame_core(f, rid, client); }
     m.enter(); let started = time.mono();
-    let jr = join_wait(spawn metrics_frame_core(r, f, rid, client));
-    guard let served = jr else let e = err_of(jr) {
+    guard let served = join_wait(spawn metrics_frame_core(r, f, rid, client)) else |e| {
         m.leave(f.method, r.metrics_pattern(f.method, f.path), 500, (time.mono() - started) as int);
         panic(e);
     }
@@ -287,8 +286,7 @@ fn metrics_frame[S](r: Router[S], m: Metrics, f: http.WireFrame, rid: str, clien
 fn metrics_request[S](r: Router[S], m: Metrics, req: http.Request, rid: str, client: str) -> Served {
     if metrics_scrape(req.method, req.path, m) { return r.serve_id_core(req, rid, client); }
     m.enter(); let started = time.mono();
-    let jr = join_wait(spawn metrics_request_core(r, req, rid, client));
-    guard let served = jr else let e = err_of(jr) {
+    guard let served = join_wait(spawn metrics_request_core(r, req, rid, client)) else |e| {
         m.leave(req.method, r.metrics_pattern(req.method, req.path), 500, (time.mono() - started) as int);
         panic(e);
     }

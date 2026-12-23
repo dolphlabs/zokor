@@ -174,8 +174,7 @@ impl Jobs[S] {
         if timeout < timez.MILLISECOND {
             return err("job " + name + ": timeout must be at least 1ms");
         }
-        let cr = timez.parse_cron(spec);
-        guard let cron = cr else let e = err_of(cr) {
+        guard let cron = timez.parse_cron(spec) else |e| {
             return err("job " + name + ": " + e);
         }
         mutex_lock(self.lock);
@@ -436,7 +435,7 @@ impl Jobs[S] {
         let none_args: [pg.Arg] = [];
         let r = pg.pool_query(db, "select id from zokor_jobs limit 0", none_args,
                               self.store_deadline());
-        guard let _rows = r else let e = err_of(r) {
+        guard let _rows = r else |e| {
             return err(job_store_problem(e));
         }
         let id = new_session_id();
@@ -467,7 +466,7 @@ impl Jobs[S] {
         let none_args: [pg.Arg] = [];
         let r: result[opt[JobCount], str] = query_one(db,
             "select count(*) as n from zokor_jobs where " + condition, none_args, deadline);
-        guard let row = r else let e = err_of(r) {
+        guard let row = r else |e| {
             return err(job_store_problem(e));
         }
         guard let c = row else {
@@ -524,7 +523,7 @@ impl Jobs[S] {
             " returning j.id, j.kind, j.payload, j.run_at, j.attempt",
             [pg.arg_text(terms.kinds), pg.arg_int(room), pg.arg_text(worker),
              interval_ms(terms.lease)], self.store_deadline());
-        guard let claims = cr else let e = err_of(cr) {
+        guard let claims = cr else |e| {
             return err(job_store_problem(e));
         }
         let started = 0;
@@ -583,7 +582,7 @@ impl Jobs[S] {
         let r: result[[JobId], str] = query_all(db,
             sql + " where id = $1 and locked_by = $2 and attempt = $3 returning id",
             args, self.store_deadline());
-        guard let rows = r else let e = err_of(r) {
+        guard let rows = r else |e| {
             // The lease runs out and the job runs again: at least once.
             self.logger.error("Jobs", q.kind + " #" + to_str(q.id) +
                               ": could not record the outcome: " + e);
@@ -650,11 +649,10 @@ fn call_job[S](run: fn(JobCtx[S]) -> result[int, str], c: JobCtx[S]) -> result[i
 // "" when the run succeeded, else why it failed.
 fn job_outcome[S](run: fn(JobCtx[S]) -> result[int, str], c: JobCtx[S]) -> str {
     let h = spawn call_job(run, c);
-    let jr = join_wait(h);
-    guard let r = jr else let pe = err_of(jr) {
+    guard let r = join_wait(h) else |pe| {
         return "panicked: " + pe;
     }
-    guard let _v = r else let e = err_of(r) {
+    guard let _v = r else |e| {
         return e;
     }
     return "";
@@ -666,8 +664,7 @@ fn takes_turn[S](js: Jobs[S], name: str, due: timez.Time) -> bool {
     guard let db = js.store else {
         return true;
     }
-    let r = claim_turn(db, name, due, js.store_deadline());
-    guard let won = r else let e = err_of(r) {
+    guard let won = claim_turn(db, name, due, js.store_deadline()) else |e| {
         js.logger.error("Jobs", name + ": could not claim the turn at " + due.rfc3339() +
                         ", skipped: " + e);
         return false;

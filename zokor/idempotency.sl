@@ -211,7 +211,7 @@ fn idem_start_remote[S](ip: Idempotency, c: Ctx[S], p: redis.Pool, slot: str,
     let running = to_bytes("running " + fp);
     let sr = redis.pool_do(p, [to_bytes("SET"), to_bytes(slot), running, to_bytes("NX"),
                                to_bytes("PX"), to_bytes(to_str(ip.lock_ttl / 1000000))], dl);
-    guard let set = sr else let e = err_of(sr) {
+    guard let set = sr else |e| {
         // without the store, running twice is worse than refusing once
         return IdemStart { stop: some(respond_with(c.errors, "unavailable",
             "idempotency store unreachable: " + e, c.request_id)), slot: "", fp: "" };
@@ -219,8 +219,7 @@ fn idem_start_remote[S](ip: Idempotency, c: Ctx[S], p: redis.Pool, slot: str,
     if set.text == "OK" {
         return IdemStart { stop: none, slot: slot, fp: fp };
     }
-    let gr = redis.pool_do(p, [to_bytes("GET"), to_bytes(slot)], dl);
-    guard let got = gr else let e = err_of(gr) {
+    guard let got = redis.pool_do(p, [to_bytes("GET"), to_bytes(slot)], dl) else |e| {
         return IdemStart { stop: some(respond_with(c.errors, "unavailable",
             "idempotency store unreachable: " + e, c.request_id)), slot: "", fp: "" };
     }

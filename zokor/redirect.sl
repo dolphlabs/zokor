@@ -20,7 +20,7 @@ pub fn redirect_checked(status: i32, location: str, rules: RedirectRules) -> res
         push(problems, "status must be 301, 302, 303, 307 or 308");
     }
     let checked = locationwire.check(location, rules.max_location_bytes, rules.allow_external);
-    if let _valid = checked {} else let e = err_of(checked) { push(problems, e); }
+    if let _valid = checked {} else |e| { push(problems, e); }
     if len(problems) > 0 { return err("redirect: " + strings.join(problems, "; ")); }
     return ok(redirect(status, location));
 }

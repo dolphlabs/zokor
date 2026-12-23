@@ -20,16 +20,14 @@ fn body_one_file() -> bytes {
 }
 
 fn parsed_or_panic(b: bytes, boundary: str) -> Parsed {
-    let r = parse(b, boundary, default_limits());
-    guard let p = r else let e = err_of(r) {
+    guard let p = parse(b, boundary, default_limits()) else |e| {
         panic("expected a parse, got: " + e);
     }
     return p;
 }
 
 fn reason(b: bytes, boundary: str, lim: Limits) -> str {
-    let r = parse(b, boundary, lim);
-    guard let _p = r else let e = err_of(r) {
+    guard let _p = parse(b, boundary, lim) else |e| {
         return e;
     }
     return "";
@@ -55,14 +53,11 @@ fn test_boundary_of() {
 }
 
 fn test_boundary_rejections() {
-    let r1 = boundary_of("application/json");
-    guard let _a = r1 else let e = err_of(r1) {
+    guard let _a = boundary_of("application/json") else |e| {
         assert(e == "expected multipart/form-data, got application/json");
-        let r2 = boundary_of("multipart/form-data");
-        guard let _b = r2 else let e2 = err_of(r2) {
+        guard let _b = boundary_of("multipart/form-data") else |e2| {
             assert(e2 == "multipart/form-data without a boundary parameter");
-            let r3 = boundary_of("multipart/form-data; boundary=");
-            guard let _c = r3 else let e3 = err_of(r3) {
+            guard let _c = boundary_of("multipart/form-data; boundary=") else |e3| {
                 assert(e3 == "multipart boundary is empty");
                 return;
             }
@@ -80,8 +75,7 @@ fn test_boundary_too_long() {
         long = long + "a";
         i = i + 1;
     }
-    let r = boundary_of("multipart/form-data; boundary=" + long);
-    guard let _b = r else let e = err_of(r) {
+    guard let _b = boundary_of("multipart/form-data; boundary=" + long) else |e| {
         assert(e == "multipart boundary is longer than 70 characters");
         return;
     }

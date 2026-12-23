@@ -50,7 +50,7 @@ gc struct Greeting {
 
 fn h_dto(c: Ctx[TestState]) -> http.Response {
     let r: result[Greeting, http.Response] = dto(c);
-    guard let body = r else let resp = err_of(r) {
+    guard let body = r else |resp| {
         return resp;
     }
     return text(200, "got:" + body.message);
@@ -64,7 +64,7 @@ gc struct Search {
 
 fn h_query_as(c: Ctx[TestState]) -> http.Response {
     let r: result[Search, http.Response] = query_as(c);
-    guard let s = r else let resp = err_of(r) {
+    guard let s = r else |resp| {
         return resp;
     }
     return text(200, s.q + "|" + to_str(s.page) + "|" + to_str(s.active));
@@ -407,19 +407,16 @@ fn test_static_bytes_serves_without_a_handler_call() {
     // a dynamic route alongside still works through the same entry
     r.get("/users/:id", h_param);
     let one = frame_req("GET", "/users/42");
-    let dr = r.serve_static(one);
-    guard let _static_hit = dr else let dyn_resp = err_of(dr) {
+    guard let _static_hit = r.serve_static(one) else |dyn_resp| {
         assert(to_str(dyn_resp.body) == "{\"id\":\"42\"}");
         // wrong method on a static path is NOT served statically: it
         // falls through to the dynamic 405, not to stale bytes
         let del = frame_req("DELETE", "/");
-        let mr = r.serve_static(del);
-        guard let _mhit = mr else let mresp = err_of(mr) {
+        guard let _mhit = r.serve_static(del) else |mresp| {
             assert(mresp.status == 405);
             // unknown path misses static and 404s dynamically
             let nf = frame_req("GET", "/nothing");
-            let nr = r.serve_static(nf);
-            guard let _nhit = nr else let nresp = err_of(nr) {
+            guard let _nhit = r.serve_static(nf) else |nresp| {
                 assert(nresp.status == 404);
                 return;
             }
@@ -450,8 +447,7 @@ fn test_plain_get_is_never_static() {
     r.get("/", h_static_hello);
     assert(!r.routes[0].has_static);
     let f = frame_req("GET", "/");
-    let sr = r.serve_static(f);
-    guard let _hit = sr else let dyn_resp = err_of(sr) {
+    guard let _hit = r.serve_static(f) else |dyn_resp| {
         assert(to_str(dyn_resp.body) == "Hello, World!");
         return;
     }

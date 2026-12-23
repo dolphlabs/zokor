@@ -29,8 +29,7 @@ fn sz_post(r: Router[SzState], body: str) -> http.Response {
 }
 
 fn sz_parsed(text: str) -> Json {
-    let r = parse(text);
-    guard let j = r else let e = err_of(r) { panic(e); }
+    guard let j = parse(text) else |e| { panic(e); }
     return j;
 }
 

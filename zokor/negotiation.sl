@@ -46,7 +46,7 @@ pub fn new_negotiator(offers: [str], limits: AcceptLimits) -> result[Negotiator,
         i += 1;
         if len(offer) > limits.max_offer_bytes { push(problems, name + " exceeds max_offer_bytes"); continue; }
         let parsed = acceptwire.media(offer, limits.max_params);
-        guard let m = parsed else let e = err_of(parsed) { push(problems, name + ": " + e); continue; }
+        guard let m = parsed else |e| { push(problems, name + ": " + e); continue; }
         push(copied, offer); push(types, m.mtype); push(subtypes, m.subtype); push(params, m.params);
     }
     if len(problems) > 0 { return err("negotiation: " + strings.join(problems, "; ")); }
@@ -60,7 +60,7 @@ impl Negotiator {
         if len(self.offers) != len(self.types) { return err("negotiator has inconsistent offers"); }
         let picked = acceptwire.choose(header, self.types, self.subtypes, self.params,
             self.max_bytes, self.max_ranges, self.max_params);
-        guard let i = picked else let e = err_of(picked) { return err(e); }
+        guard let i = picked else |e| { return err(e); }
         if i < 0 { let absent: opt[str] = none; return ok(absent); }
         return ok(some(self.offers[i]));
     }
@@ -69,12 +69,10 @@ impl Negotiator {
 // A selected media type, or a registered 400/406 response. Always adds Vary: Accept.
 pub fn negotiate[S](c: Ctx[S], n: Negotiator) -> result[str, http.Response] {
     c.add_header("vary", "Accept");
-    let read = acceptwire.header(c.req.raw_headers, n.max_bytes);
-    guard let header = read else let e = err_of(read) {
+    guard let header = acceptwire.header(c.req.raw_headers, n.max_bytes) else |e| {
         return err(respond_fields(c.errors, "bad_request", [field("Accept", e)], c.request_id));
     }
-    let picked = n.choose(header);
-    guard let chosen = picked else let e = err_of(picked) {
+    guard let chosen = n.choose(header) else |e| {
         return err(respond_fields(c.errors, "bad_request", [field("Accept", e)], c.request_id));
     }
     guard let representation = chosen else {

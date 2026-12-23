@@ -115,7 +115,7 @@ fn insert_job(db: pg.Pool, kind: str, payload: str, at: timez.Time,
 }
 
 fn inserted_id(kind: str, r: result[opt[JobId], str]) -> result[int, str] {
-    guard let row = r else let e = err_of(r) {
+    guard let row = r else |e| {
         return err(job_store_problem(e));
     }
     guard let j = row else {
@@ -142,7 +142,7 @@ pub fn enqueue_tx(c: pg.Conn, kind: str, payload: str, at: timez.Time,
     }
     let r: result[[JobId], str] = conn_query_all(c, insert_sql(), insert_args(kind, payload, at),
                                                  deadline);
-    guard let rows = r else let e = err_of(r) {
+    guard let rows = r else |e| {
         return err(job_store_problem(e));
     }
     if len(rows) == 0 {
@@ -159,7 +159,7 @@ fn claim_turn(db: pg.Pool, name: str, due: timez.Time, deadline: until) -> resul
         "insert into zokor_job_turns (name, due) values ($1, $2)" +
         " on conflict do nothing returning name",
         [pg.arg_text(name), pg.arg_time(due)], deadline);
-    guard let won = r else let e = err_of(r) {
+    guard let won = r else |e| {
         return err(job_store_problem(e));
     }
     if len(won) == 0 {
@@ -189,8 +189,7 @@ struct ClaimTerms {
 
 fn jobs_poll_loop[S](j: Jobs[S]) {
     while !j.stop_requested() && !proc.shutdown_requested() {
-        let r = j.poll();
-        guard let _n = r else let e = err_of(r) {
+        guard let _n = j.poll() else |e| {
             j.logger.error("Jobs", "could not check the queue: " + e);
             j.poll_pause();
             continue;

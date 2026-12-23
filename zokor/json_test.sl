@@ -3,16 +3,14 @@ import "json";
 import "strings";
 
 fn jparsed(s: str) -> Json {
-    let r = parse(s);
-    guard let j = r else let e = err_of(r) {
+    guard let j = parse(s) else |e| {
         panic("expected JSON from '" + s + "': " + e);
     }
     return j;
 }
 
 fn jbad(s: str) -> str {
-    let r = parse(s);
-    guard let _j = r else let e = err_of(r) {
+    guard let _j = parse(s) else |e| {
         return e;
     }
     return "";
@@ -162,15 +160,14 @@ fn test_parse_body_and_its_failures() {
         panic("a +json media type is JSON");
     }
 
-    let wrong = parse_body("text/plain", to_bytes("{}"));
-    guard let _w = wrong else let e = err_of(wrong) {
+    guard let _w = parse_body("text/plain", to_bytes("{}")) else |e| {
         assert(e.code == "unsupported_media_type");
         let empty = parse_body("application/json", b"");
-        guard let _e2 = empty else let e2 = err_of(empty) {
+        guard let _e2 = empty else |e2| {
             assert(e2.code == "bad_request");
             assert(e2.detail == "the request body is empty");
             let broken = parse_body("application/json", to_bytes("{"));
-            guard let _e3 = broken else let e3 = err_of(broken) {
+            guard let _e3 = broken else |e3| {
                 assert(e3.code == "malformed_json");
                 return;
             }
@@ -453,7 +450,7 @@ gc struct DtoProbe {
 
 fn decode_outcome(text: str) -> str {
     let r: result[DtoProbe, str] = json.decode(text);
-    guard let v = r else let e = err_of(r) {
+    guard let v = r else |e| {
         return "err: " + e;
     }
     return "ok: " + json.encode(v);

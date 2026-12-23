@@ -232,12 +232,12 @@ fn load_tls(t: TlsSettings) -> result[opt[rawptr], str] {
         return ok(off);
     }
     let cr: result[rawptr, str] = net.tls_server_ctx(t.cert_file, t.key_file);
-    guard let ctx = cr else let e = err_of(cr) {
+    guard let ctx = cr else |e| {
         return err("cannot load TLS_CERT_FILE/TLS_KEY_FILE: " + e);
     }
     if len(t.client_ca_file) > 0 {
         let rr: result[bool, str] = net.tls_ctx_require_client(ctx, t.client_ca_file);
-        guard let _r = rr else let e2 = err_of(rr) {
+        guard let _r = rr else |e2| {
             return err("cannot load TLS_CLIENT_CA_FILE: " + e2);
         }
     }
@@ -268,10 +268,9 @@ fn trusted_proxies_from(cfg: Config) -> TrustedProxies {
     let tp = no_trusted_proxies();
     let list = str_or(cfg, "TRUSTED_PROXIES", "");
     if len(list) > 0 {
-        let r = parse_trusted_proxies(list);
-        if let parsed = r {
+        if let parsed = parse_trusted_proxies(list) {
             tp = parsed;
-        } else let e = err_of(r) {
+        } else |e| {
             // recorded, then carry on: PROXY_HEADER is checked too, so
             // check() reports every problem at once
             record(cfg, "TRUSTED_PROXIES", list, e);
@@ -445,7 +444,7 @@ pub fn serve_conn[S](r: Router[S], c: link, sc: ServerConfig) {
         let rr = http.read_frame(&mut c, buf, filled, until_of(now + idle_to),
                                  until_of(now + header_to),
                                  until_of(now + body_to));
-        guard let wf = rr else let e = err_of(rr) {
+        guard let wf = rr else |e| {
             // A read error other than "too large" closes the
             // connection rather than answering: it means this server
             // could not tell where the request ended, so it cannot
@@ -560,7 +559,7 @@ pub fn serve_conn[S](r: Router[S], c: link, sc: ServerConfig) {
             let h = spawn dispatch(scope, wf, rid, client, scratch_ctx);
             let jr = join_wait(h);
             scratch_ctx.clear_transient(empty_req, scope.no_lines, scope.request_locals, scope.no_socket, scope.no_cx);
-            guard let routed = jr else let pe = err_of(jr) {
+            guard let routed = jr else |pe| {
                 if span_at != 0 { r.span_end(tctx, wf.method, "", 500, span_at); }
                 // The handler panicked. spawn/join_wait already
                 // isolated it -- this task, and the process, are
@@ -805,8 +804,7 @@ fn serve_counted[S](r: Router[S], c: link, sc: ServerConfig, gate: ConnGate,
 // scanner, a plaintext client, a browser's dropped preconnect -- so it is
 // logged at debug and the connection closed.
 pub fn serve_tls_conn[S](r: Router[S], c: link, sc: ServerConfig, ctx: rawptr) {
-    let hr = c.tls_accept(ctx, until_of(time.mono() + sc.tls.handshake_timeout));
-    guard let _h = hr else let e = err_of(hr) {
+    guard let _h = c.tls_accept(ctx, until_of(time.mono() + sc.tls.handshake_timeout)) else |e| {
         if sc.logger.enabled(LogLevel.DEBUG) {
             sc.logger.debug("TLS", "handshake with " + peer_ip_of(inspect(c.peer())) +
                             " failed: " + to_str(e));
@@ -833,8 +831,7 @@ fn refuse_conn(c: link, sec: Security, reg: Registry) {
 // One accept. Returns "" or, when accept itself failed, why.
 fn accept_one[S](r: Router[S], ln: &mut link, sc: ServerConfig,
                  gate: ConnGate, tls: opt[rawptr]) -> str {
-    let ar = ln.accept(until_never());
-    guard let c = ar else let e = err_of(ar) {
+    guard let c = ln.accept(until_never()) else |e| {
         return to_str(e);
     }
     // if/else rather than an early return: slang's move check is not
@@ -976,8 +973,7 @@ pub fn listen_and_serve[S](r: Router[S], port: int) -> result[int, str] {
 pub fn listen_and_serve_with[S](r: Router[S], port: int,
                                 sc: ServerConfig) -> result[int, str] {
     sc.logger.start();
-    let lt = load_tls(sc.tls);
-    guard let tls = lt else let te = err_of(lt) {
+    guard let tls = load_tls(sc.tls) else |te| {
         sc.logger.error("Server", te);
         sc.logger.flush(1000000000);
         return err(te);
@@ -1064,8 +1060,7 @@ fn drain_to(deadline: duration, others: int) {
 // one stuck connection cannot hang a deployment's shutdown forever.
 fn accept_first[S](r: Router[S], port: int, sc: ServerConfig,
                    gate: ConnGate, tls: opt[rawptr]) -> result[int, str] {
-    let first = listen_reuse(port);
-    guard let ln0 = first else let e = err_of(first) {
+    guard let ln0 = listen_reuse(port) else |e| {
         let why = "cannot listen on port " + to_str(port) + ": " + to_str(e);
         sc.logger.error("Server", why);
         sc.logger.flush(1000000000);

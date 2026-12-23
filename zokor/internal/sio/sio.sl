@@ -104,8 +104,7 @@ pub fn decode(text: str) -> result[Packet, str] {
     if n == 0 {
         return err("an empty Engine.IO packet");
     }
-    let er = eio_of(b[0]);
-    guard let eio = er else let e = err_of(er) {
+    guard let eio = eio_of(b[0]) else |e| {
         return err(e);
     }
     let rest = "";
@@ -134,8 +133,7 @@ fn decode_message(s: str) -> result[Packet, str] {
     if n == 0 {
         return err("an Engine.IO message with no Socket.IO packet");
     }
-    let sr = sio_of(b[0]);
-    guard let sio = sr else let e = err_of(sr) {
+    guard let sio = sio_of(b[0]) else |e| {
         return err(e);
     }
     let i = 1;

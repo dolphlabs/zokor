@@ -8,8 +8,7 @@ import "time";
 fn test_no_redis_url_is_not_a_problem() {
     let c = cfg_of("SERVICE_NAME=api\n");
     assert(!has_redis(c));
-    let r = redis_from_config(c);
-    guard let _p = r else let e = err_of(r) {
+    guard let _p = redis_from_config(c) else |e| {
         assert(e == "REDIS_URL is not set");
         assert(len(problems(c)) == 0);
         return;
@@ -25,8 +24,7 @@ fn test_valid_url_builds_a_pool_without_connecting() {
     // containers included) skips.
     let c = cfg_of("REDIS_URL=redis://127.0.0.1:6379/0\n");
     assert(has_redis(c));
-    let r = redis_from_config(c);
-    guard let p = r else let e = err_of(r) {
+    guard let p = redis_from_config(c) else |e| {
         panic("expected a pool: " + e);
     }
     assert(len(problems(c)) == 0);
@@ -35,8 +33,7 @@ fn test_valid_url_builds_a_pool_without_connecting() {
 
 fn test_malformed_url_is_a_config_problem() {
     let c = cfg_of("REDIS_URL=not-a-url\n");
-    let r = redis_from_config(c);
-    guard let _p = r else let e = err_of(r) {
+    guard let _p = redis_from_config(c) else |e| {
         assert(len(problems(c)) == 1);
         assert(says(problems(c)[0].reason, "must be a connection URL"));
         return;
@@ -46,8 +43,7 @@ fn test_malformed_url_is_a_config_problem() {
 
 fn test_pool_size_must_be_positive() {
     let c = cfg_of("REDIS_URL=redis://127.0.0.1:6379/0\nREDIS_POOL_SIZE=0\n");
-    let r = redis_from_config(c);
-    guard let _p = r else let e = err_of(r) {
+    guard let _p = redis_from_config(c) else |e| {
         assert(e == "REDIS_POOL_SIZE must be at least 1");
         return;
     }
@@ -76,20 +72,17 @@ fn test_live_roundtrip() {
         return;
     }
     let key = "zokor:redis_test:roundtrip";
-    let sr = redis.set(conn, key, to_bytes("hello"), dl);
-    guard let _sok = sr else let e = err_of(sr) {
+    guard let _sok = redis.set(conn, key, to_bytes("hello"), dl) else |e| {
         panic("set failed: " + e);
     }
-    let gr = redis.get(conn, key, dl);
-    guard let got = gr else let e = err_of(gr) {
+    guard let got = redis.get(conn, key, dl) else |e| {
         panic("get failed: " + e);
     }
     guard let v = got else {
         panic("expected the key to exist");
     }
     assert(to_str(v) == "hello");
-    let dr = redis.del_keys(conn, [key], dl);
-    guard let _dn = dr else let e = err_of(dr) {
+    guard let _dn = redis.del_keys(conn, [key], dl) else |e| {
         panic("cleanup del failed: " + e);
     }
     redis.release(pool, conn);

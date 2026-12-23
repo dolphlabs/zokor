@@ -2,7 +2,7 @@ import "http";
 
 fn cs_guard() -> CsrfGuard {
     let r = csrf_guard(["https://app.example.com"]);
-    guard let g = r else let e = err_of(r) {
+    guard let g = r else |e| {
         panic(e);
     }
     return g;
@@ -71,7 +71,7 @@ fn test_csrf_passes_a_client_with_neither_header() {
 
 fn test_csrf_guard_names_every_malformed_origin() {
     let r = csrf_guard(["app.example.com", "https://ok.example.com", "ftp://"]);
-    guard let _g = r else let e = err_of(r) {
+    guard let _g = r else |e| {
         assert(contains(e, "app.example.com"));
         assert(contains(e, "ftp://"));
         assert(!contains(e, "ok.example.com"));

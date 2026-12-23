@@ -2,15 +2,13 @@ import "encoding";
 import "strings";
 
 fn parsed(buf: str) -> Parsed {
-    let r = parse_reply(to_bytes(buf), 0, 4096);
-    guard let o = r else let e = err_of(r) { panic("parse_reply: " + e); }
+    guard let o = parse_reply(to_bytes(buf), 0, 4096) else |e| { panic("parse_reply: " + e); }
     guard let p = o else { panic("parse_reply: incomplete"); }
     return p;
 }
 
 fn refused(buf: str) -> str {
-    let r = parse_reply(to_bytes(buf), 0, 64);
-    guard let _o = r else let e = err_of(r) { return e; }
+    guard let _o = parse_reply(to_bytes(buf), 0, 64) else |e| { return e; }
     panic("accepted: " + buf);
 }
 
@@ -27,8 +25,7 @@ fn test_reply_single_and_multiline() {
 
 fn test_reply_waits_for_the_last_line() {
     for partial in ["", "25", "250-a\r\n", "250-a\r\n250 b"] {
-        let r = parse_reply(to_bytes(partial), 0, 4096);
-        guard let o = r else let e = err_of(r) { panic(e); }
+        guard let o = parse_reply(to_bytes(partial), 0, 4096) else |e| { panic(e); }
         if let _p = o { panic("complete too early: " + partial); }
     }
     // From an offset, as the reader resumes after an earlier reply.
@@ -80,8 +77,7 @@ fn test_data_payload_stuffs_dots_and_ends_the_message() {
 }
 
 fn addr_err(s: str) -> str {
-    let r = parse_address(s);
-    guard let _a = r else let e = err_of(r) { return e; }
+    guard let _a = parse_address(s) else |e| { return e; }
     panic("accepted address: " + s);
 }
 

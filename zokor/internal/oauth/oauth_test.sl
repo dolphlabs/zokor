@@ -2,8 +2,7 @@ import "encoding";
 import "strings";
 
 fn refused_tokens(body: str) -> str {
-    let r = parse_tokens(body);
-    guard let _t = r else let e = err_of(r) { return e; }
+    guard let _t = parse_tokens(body) else |e| { return e; }
     panic("accepted token reply: " + body);
 }
 
@@ -20,7 +19,7 @@ fn test_pkce_matches_rfc_7636() {
 fn test_authorize_url_carries_every_parameter() {
     let r = authorize_url("https://id.example.com/authorize", "app 1", "https://app.example.com/cb",
                           ["openid", "email"], "st", "ch", "nn", [Param { name: "prompt", value: "consent" }]);
-    guard let u = r else let e = err_of(r) { panic(e); }
+    guard let u = r else |e| { panic(e); }
     assert(u == "https://id.example.com/authorize?response_type=code&client_id=app+1" +
            "&redirect_uri=https%3A%2F%2Fapp.example.com%2Fcb&state=st&code_challenge=ch" +
            "&code_challenge_method=S256&scope=openid+email&nonce=nn&prompt=consent", u);
@@ -32,7 +31,7 @@ fn test_authorize_url_carries_every_parameter() {
     // extra cannot override the flow's own parameters.
     let bad = authorize_url("https://id.example.com/a", "c", "https://a/cb", [], "s", "c", "",
                             [Param { name: "state", value: "evil" }]);
-    guard let _b = bad else let e = err_of(bad) { assert(strings.contains(e, "state"), e); return; }
+    guard let _b = bad else |e| { assert(strings.contains(e, "state"), e); return; }
     panic("extra replaced state");
 }
 
@@ -51,7 +50,7 @@ fn test_token_bodies_and_client_auth() {
 fn test_token_replies() {
     let t = parse_tokens("{\"access_token\":\"at\",\"token_type\":\"bearer\",\"expires_in\":3600," +
                          "\"refresh_token\":\"rt\",\"id_token\":\"a.b.c\",\"scope\":\"openid\"}");
-    guard let ok_t = t else let e = err_of(t) { panic(e); }
+    guard let ok_t = t else |e| { panic(e); }
     assert(ok_t.access_token == "at" && ok_t.expires_in == 3600 && ok_t.refresh_token == "rt" &&
            ok_t.id_token == "a.b.c" && ok_t.scope == "openid");
     let s = parse_tokens("{\"access_token\":\"at\",\"token_type\":\"Bearer\",\"expires_in\":\"60\"}");
@@ -90,13 +89,13 @@ fn test_discovery_checks_issuer_and_endpoints() {
     let r = parse_discovery(discovery_doc("https://id.example.com",
         ",\"userinfo_endpoint\":\"https://id.example.com/me\",\"code_challenge_methods_supported\":[\"plain\",\"S256\"]," +
         "\"token_endpoint_auth_methods_supported\":[\"client_secret_post\"]"), "https://id.example.com", false);
-    guard let d = r else let e = err_of(r) { panic(e); }
+    guard let d = r else |e| { panic(e); }
     assert(d.token_endpoint == "https://id.example.com/token" && d.userinfo_endpoint == "https://id.example.com/me" &&
            d.secret_in_body);
     // Every problem at once: wrong issuer, no S256.
     let bad = parse_discovery(discovery_doc("https://evil.example.com",
         ",\"code_challenge_methods_supported\":[\"plain\"]"), "https://id.example.com", false);
-    guard let _b = bad else let e = err_of(bad) {
+    guard let _b = bad else |e| {
         assert(strings.contains(e, "issuer is \"https://evil.example.com\"") && strings.contains(e, "S256"), e);
         return;
     }

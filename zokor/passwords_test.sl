@@ -3,8 +3,7 @@ import "time";
 // Argon2id needs OpenSSL 3.2: these say so and pass where it is older,
 // like the live database tests.
 fn pw_usable(test: str) -> bool {
-    let r = hash_password("probe");
-    guard let _h = r else let e = err_of(r) {
+    guard let _h = hash_password("probe") else |e| {
         println("skip " + test + " (" + e + ")");
         return false;
     }

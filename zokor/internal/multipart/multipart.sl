@@ -192,8 +192,7 @@ pub fn parse(body: bytes, boundary: str, lim: Limits) -> result[Parsed, str] {
             payload_end = start;
         }
 
-        let pr = parse_part(body, start, payload_end, lim);
-        guard let part = pr else let e = err_of(pr) {
+        guard let part = parse_part(body, start, payload_end, lim) else |e| {
             return err(e);
         }
         if len(parts) >= lim.max_parts {
@@ -344,8 +343,7 @@ fn parse_part(body: bytes, start: int, end: int, lim: Limits) -> result[Part, st
                 let hval = trim(slice_str(line, colon + 1, len(line)));
                 if hname == "content-disposition" {
                     seen_disposition = true;
-                    let dr = disposition(hval);
-                    guard let d = dr else let e = err_of(dr) {
+                    guard let d = disposition(hval) else |e| {
                         return err(e);
                     }
                     name = d.name;

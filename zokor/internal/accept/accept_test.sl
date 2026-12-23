@@ -7,7 +7,7 @@ fn test_quality_uses_exact_thousandths_and_refuses_ambiguity() {
 
 fn test_ranges_keep_quoted_commas_escapes_and_parameters_after_q() {
     let parsed = ranges("TEXT/PLAIN;q=0.7;title=\"a,b\\\"c\";charset=UTF-8, text/*", 8192, 64, 32);
-    guard let rs = parsed else let e = err_of(parsed) { panic(e); }
+    guard let rs = parsed else |e| { panic(e); }
     assert(len(rs) == 2 && rs[0].mtype == "text" && rs[0].quality == 700);
     assert(rs[0].params[1] == "a,b\"c" && rs[0].params[3] == "utf-8");
 }

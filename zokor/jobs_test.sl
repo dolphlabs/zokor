@@ -59,8 +59,7 @@ fn js_flaky(c: JobCtx[JState]) -> result[int, str] {
 }
 
 fn js_at(s: str) -> timez.Time {
-    let r = timez.parse_rfc3339(s);
-    guard let t = r else let e = err_of(r) {
+    guard let t = timez.parse_rfc3339(s) else |e| {
         panic(e);
     }
     return t;
@@ -229,7 +228,7 @@ fn is_ok_int(r: result[int, str]) -> bool {
 }
 
 fn err_or_empty(r: result[int, str]) -> str {
-    guard let _v = r else let e = err_of(r) {
+    guard let _v = r else |e| {
         return e;
     }
     return "";
