@@ -8,8 +8,7 @@
 //          task for panic isolation).
 //
 // Needs ZOKOR_TEST_DATABASE_URL. Runs ABBA-ordered rounds and prints the
-// median per operation, with allocations per operation from the GC
-// counters (run with SLANG_GC_STAT=1 to see totals).
+// median per operation.
 //
 //     ZOKOR_TEST_DATABASE_URL=postgres://... slangc bench/postgres/main.sl --run
 

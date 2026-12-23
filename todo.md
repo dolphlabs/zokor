@@ -393,6 +393,10 @@ to its generic response helper. No compiler change is included here.
 
 ## Performance
 
+- [ ] **Measure the server matrix again on slang 0.4.1 or later**
+  (`bench/vs-go/run.sh`, on a quiet Linux host with `ulimit -n` above 2000).
+  Every timing in docs/benchmarks.md predates slang 0.4.0, which replaced the
+  garbage collector with reference counts.
 - [ ] **The rest of the gap to plain slang** (docs/benchmarks.md, "Five
   servers on a quiet Linux host"). Measured fresh on 2026-10-15, with Go
   net/http and Fiber in the same harness (bench/vs-go/run.sh: latgen,
@@ -401,11 +405,15 @@ to its generic response helper. No compiler change is included here.
   zokor's CPU at c=50 and the whole c=2000 tail (slang #430: -13-21% CPU,
   p99.9 186 -> 53 ms, RSS 89 -> 32 MiB at c=2000). Left, by size, on
   `/users/:id`:
-  - The parked-connection GC root set: ~2.4 us a request at c=2000.
-    Minor-GC marking is 6x plain slang's per collection.
-  - The request id (~2.3 us) and the security headers (~1.6 us):
-    precompute the header bytes, buffer the randomness.
-  - Panic isolation (~2 us).
+  - ~~The parked-connection GC root set: ~2.4 us a request at c=2000.~~
+    slang 0.4.0 removed the collector.
+  - The security headers (~1.6 us): precompute the header bytes. The request
+    id (~2.3 us) is off by default since v0.3.2; for those who turn it on,
+    buffer the randomness.
+  - Panic isolation (~2 us). slang 0.4.0 unwinds a panicked task, so see
+    whether the handler still needs a task of its own.
+  - Not allocations: since 2026-12-23 zokor's dynamic routes make no more of
+    them than plain slang's (12 and 14 a request).
   - `Ctx`/routing: under 0.5 us, now noise.
   The c=2000 collapse did not reproduce in 48 c=2000 samples of the
   slang-built servers.

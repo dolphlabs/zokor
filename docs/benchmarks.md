@@ -2,9 +2,46 @@
 
 The todo item this answers: "the goal is to edge Go for backends, so it has
 to be measured... numbers go in docs, honestly, including where zokor
-loses." The first section is the current measurement. Everything after
-it is earlier runs, kept for the record; where they disagree, the first
-section wins.
+loses." The 2026-12-04 run is the latest timing. Everything after it is
+earlier runs, kept for the record; where they disagree, the later run wins.
+
+## Every timing here is from before slang 0.4.0 (2026-12-23)
+
+slang 0.4.0 (2026-12-22) removed the garbage collector. Memory is now freed by
+scope and by reference counts. Every time, request rate and peak memory on this
+page was measured with the collector, on slang 0.3.2 or older, and **none of
+them has been measured again**. That needs a quiet Linux host.
+
+What no longer applies:
+
+- **Collector pauses, marking and scanning**, wherever they are named as a
+  cost. Notes in the sections below say so. A reference count has a cost of its
+  own, which this page has not measured.
+- **`SLANG_GC_STAT`**, which slang 0.4.0 ignores.
+
+What was measured again is the number of heap allocations per request, because
+it is an exact count that a busy machine cannot disturb:
+
+| allocations per request | plain slang | zokor | zokor-min |
+|---|---:|---:|---:|
+| `GET /` (static) | 8 | 4 | 4 |
+| `GET /users/42` | 12 | 12 | 12 |
+| `POST /echo` | 14 | 14 | 14 |
+
+- **zokor's dynamic routes allocate no more than plain slang's.** On 2026-10-12
+  they made 4 and 7 more (17 against 13, and 23 against 16).
+- **The new memory system did not change the counts.** The same source built
+  with slang 0.3.3 gives the same table. What changed is how an object is freed,
+  not how many there are.
+- So what zokor still costs on these routes is work rather than memory: see
+  panic isolation and the security headers, below.
+
+Measured on macOS with zokor `61bdda4`, by `bench/vs-slang/allocs.sh`: one
+connection, 5,000 requests. Values on the stack or in a task's arena are not
+heap allocations and are not counted. slang 0.4.1 cannot build zokor with
+`--mem-verify`, which the count needs: the leak checker's `sl_trace_state` and
+zokor's `trace.state` get the same name in C. The compiler used was v0.4.1 with
+that one variable renamed.
 
 ## Six servers on a 16-vCPU Linux host (2026-12-04)
 
@@ -485,6 +522,10 @@ fix is to make them cheaper, not to turn them off:
 
 ### Why zokor's cost grows with connections
 
+> **Out of date since slang 0.4.0:** there is no collector, so nothing scans
+> parked connections and this cost is gone. Whether zokor's CPU per request
+> still grows faster than plain slang's at c=2000 has not been measured.
+
 From c=50 to c=2000, plain slang's CPU per request rises 1.7 µs and
 zokor-min's 5.7 µs. `SLANG_GC_STAT` over 8 s of `/users/:id` shows where
 much of the difference is:
@@ -539,6 +580,11 @@ poll for itself. zokor can do nothing about it.
 
 ### What to do next, by size
 
+Since this was written: item 1 merged on 2026-10-15; item 2 went away with
+slang's collector; request ids are off by default since zokor v0.3.2, which
+leaves the headers in item 3; and slang 0.4.0 unwinds a panicked task, so item 4
+is worth trying again.
+
 1. **Merge slang #430** (`crypto.rand`). It is measured above: -13-21%
    CPU on dynamic routes, the c=2000 tail from 186 to 53 ms, and RSS at
    c=2000 from 89 to 32 MiB.
@@ -578,7 +624,9 @@ macOS (i5-8279U, c=50, 6 samples each, medians):
 | `GET /users/:id` | 30.2 us | 38.2 us | 38.1 us |
 | `POST /echo` | 32.0 us | 47.1 us | **43.8 us** |
 
-Allocations per request (exact, `SLANG_GC_STAT` over 20,000 requests):
+Allocations per request (exact, `SLANG_GC_STAT` over 20,000 requests; the
+[current counts](#every-timing-here-is-from-before-slang-040-2026-12-23) are
+lower):
 `/users/:id` plain 13, zokor 20 -> **17**; `/echo` plain 16, zokor 30 ->
 **23**. Peak RSS: zokor 5-9 MiB, plain slang 4-8 MiB.
 
@@ -597,7 +645,8 @@ on 4 cores, `/users/:id`, c=50; plain 30 us, zokor 35-36 us):
   dies with its socket open (measured: 20 panics, 20 leaked descriptors
   and 20 hung clients), because slang does not unwind a panicked task.
   `spawn` + `join_wait` alone costs ~2 us of work but up to 5x that in
-  kernel time on an 8-worker pool, from waking idle workers.
+  kernel time on an 8-worker pool, from waking idle workers. (slang 0.4.0 does
+  unwind a panicked task. Removing the isolation has not been tried since.)
 - **zokor's own path, ~2 us**: `Ctx`, routing, response helpers.
 
 What changed here: a slang `opt` is a heap object even when `none`, so
@@ -695,6 +744,10 @@ servers lose ~5%. That delta is the per-request work still left, and
 it is itemised below.
 
 ## Where the gap actually is
+
+> **From September 2026.** slang's `http` package and zokor's request path have
+> both been rewritten since. The two lists of allocations below describe code
+> that is gone: a request made dozens then, and makes 12 to 14 now.
 
 Same machine, same tool, matched 200-byte bodies, keep-alive, `-c 50`:
 
@@ -868,6 +921,9 @@ first written. They are ruled out below.
 
 ## Where the tail actually comes from
 
+> **The collector ruled out here was removed in slang 0.4.0.** The conclusion,
+> that this is queueing on a machine with too few cores, does not depend on it.
+
 Re-measured (2026-09-27, current `dev` on both sides, generational GC
 included) after `perf/http-volume` landed: `GET /` is clean (94.3k
 req/s, p99 4.3ms). `GET /users/:id` at the same `-c50` is not (49.4k
@@ -1017,5 +1073,6 @@ with `go build`), `curl`, `python3` and, for core pinning, `taskset`.
 Without `taskset`, client and server share every core and the script
 says so. `SERVER_CPUS`, `CLIENT_CPUS`, `SERVERS`, `ROUTES` and `DUR`
 override the defaults. The samples land in `$BIN/samples.tsv`, and the
-medians print at the end. `bench/vs-slang/run.sh` is the two-server ABBA
+medians print at the end. `bench/vs-slang/allocs.sh` counts allocations per
+request and `bench/allocs/run.sh` per operation; both need slang 0.4 or later. `bench/vs-slang/run.sh` is the two-server ABBA
 form of the same measurement.

@@ -9,6 +9,7 @@
 import "http";
 import "json";
 import "proc";
+import "runtime";
 import "../../../zokor" as zokor;
 
 gc struct Bench {
@@ -66,8 +67,9 @@ println("zokor bench listening on :" + to_str(port));
 // on its own (zokor.dolphlabs.com/guide/logging).
 let sc = zokor.default_server_config();
 sc.logger = zokor.no_logger();
-// BENCH_MINIMAL=1 also drops the request id and the security headers,
-// which zokor sends by default and the other servers do not: its
+// BENCH_MINIMAL=1 also drops the security headers, which zokor sends by
+// default and the other servers do not (and the request id, which has been
+// off by default since v0.3.2): its
 // responses are then byte-identical to bench/vs-slang/plain's, so the
 // difference is the framework's path alone. bench/vs-go/run.sh measures
 // it as `zokor-min`, beside the defaults as `zokor`.
@@ -79,4 +81,10 @@ let sr = zokor.listen_and_serve_with(rt, port, sc);
 guard let _n = sr else let e = err_of(sr) {
     println(e);
     exit(1);
+}
+
+// For bench/vs-slang/allocs.sh: the heap allocations so far, which a
+// `--mem-verify` build counts.
+if (proc.getenv("BENCH_ALLOCS") ?? "") == "1" {
+    println(runtime.heap_profile());
 }

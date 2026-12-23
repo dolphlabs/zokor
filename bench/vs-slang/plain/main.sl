@@ -7,6 +7,7 @@
 import "http";
 import "json";
 import "proc";
+import "runtime";
 import "strings";
 
 gc struct UserOut {
@@ -76,9 +77,15 @@ guard let ln = lr else {
 }
 println("plain slang listening on :" + to_str(port));
 // Stops on SIGTERM/SIGINT like zokor's accept loop, so both exit through
-// the same path (and SLANG_GC_STAT prints at exit for either).
+// the same path.
 while !proc.shutdown_requested() {
     let ar = ln.accept(until_never());
     guard let c = ar else { continue; }
     spawn serve(c);
+}
+
+// For bench/vs-slang/allocs.sh: the heap allocations so far, which a
+// `--mem-verify` build counts.
+if (proc.getenv("BENCH_ALLOCS") ?? "") == "1" {
+    println(runtime.heap_profile());
 }
