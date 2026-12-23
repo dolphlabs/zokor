@@ -173,7 +173,7 @@ fn sio_text[S](r: Router[S], sr: SioRoute[S], s: Socket, ss: WsSession, text: st
     }
     let er = sio_receive(ss.conn, Message { kind: Incoming.Text, text: text, data: b"",
                                             code: 0, reason: "" });
-    guard let e = er else let why = err_of(er) {
+    guard let e = er else |why| {
         return sio_broken(s, ss, why);
     }
     if e.kind == SioKind.Connect {
@@ -232,8 +232,7 @@ fn sio_dispatch[S](r: Router[S], sr: SioRoute[S], s: Socket, ss: WsSession, e: S
         // a namespace it never connected to: dropped, as socket.io does
         return true;
     }
-    let jr = join_wait(spawn sio_deliver(sr.event, r.state, s, e));
-    guard let _ok = jr else let pe = err_of(jr) {
+    guard let _ok = join_wait(spawn sio_deliver(sr.event, r.state, s, e)) else |pe| {
         lg.error("Socket.IO", "event handler panicked on " + s.route + " (" +
                  s.id + ", " + e.name + "): " + pe);
         ss.why = "server error";
@@ -268,13 +267,13 @@ fn sio_connect[S](r: Router[S], sr: SioRoute[S], s: Socket, e: SioEvent, lg: Log
     }
     if let on_connect = sr.connect {
         let jr = join_wait(spawn sio_connect_hook(on_connect, r.state, s, ns, auth));
-        guard let decided = jr else let pe = err_of(jr) {
+        guard let decided = jr else |pe| {
             lg.error("Socket.IO", "connect handler panicked on " + s.route + " (" + s.id +
                      ", " + ns + "): " + pe);
             s.send_packet(sio.connect_error(ns, "internal error"));
             return;
         }
-        guard let _yes = decided else let why = err_of(decided) {
+        guard let _yes = decided else |why| {
             s.send_packet(sio.connect_error(ns, why));
             return;
         }
@@ -290,9 +289,8 @@ fn sio_say_disconnect[S](r: Router[S], sr: SioRoute[S], s: Socket, ns: str, why:
     guard let on_disconnect = sr.disconnect else {
         return;
     }
-    let jr = join_wait(spawn sio_disconnect_hook(on_disconnect, r.state, s, ns, why));
-    if let _ok = jr {
-    } else let pe = err_of(jr) {
+    if let _ok = join_wait(spawn sio_disconnect_hook(on_disconnect, r.state, s, ns, why)) {
+    } else |pe| {
         lg.error("Socket.IO", "disconnect handler panicked on " + s.route + " (" + s.id +
                  "): " + pe);
     }
@@ -689,8 +687,7 @@ fn sio_upgrade_handshake[S](r: Router[S], wr: WsRoute[S], sr: SioRoute[S],
     }
     ps.upgrading = true;
     mutex_unlock(ps.lock);
-    let ur = upgrade(c.req, wr.rules);
-    guard let accept = ur else let e = err_of(ur) {
+    guard let accept = upgrade(c.req, wr.rules) else |e| {
         mutex_lock(ps.lock);
         ps.upgrading = false;
         mutex_unlock(ps.lock);

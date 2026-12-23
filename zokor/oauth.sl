@@ -11,7 +11,7 @@
 //
 //     fn callback(c: zokor.Ctx[App]) -> http.Response {
 //         let r = zokor.oauth_finish(c, c.state.google);
-//         guard let login = r else let e = err_of(r) {
+//         guard let login = r else |e| {
 //             return zokor.text(401, "sign-in failed: " + e.code);
 //         }
 //         // login.subject is the provider's stable id for this user;
@@ -191,8 +191,7 @@ pub fn oidc_provider(name: str, issuer: str, client_id: str, client_secret: str,
     if len(why) > 0 {
         return err("oauth " + name + ": issuer " + why);
     }
-    let resp_r = httpc.get(oauthwire.discovery_url(issuer), deadline);
-    guard let resp = resp_r else let e = err_of(resp_r) {
+    guard let resp = httpc.get(oauthwire.discovery_url(issuer), deadline) else |e| {
         return err("oauth " + name + ": discovery: " + e);
     }
     if resp.status != 200 {
@@ -202,7 +201,7 @@ pub fn oidc_provider(name: str, issuer: str, client_id: str, client_secret: str,
         return err("oauth " + name + ": discovery document is larger than 1 MB");
     }
     let dr = oauthwire.parse_discovery(to_str(resp.body), issuer, false);
-    guard let d = dr else let e = err_of(dr) { return err("oauth " + name + ": " + e); }
+    guard let d = dr else |e| { return err("oauth " + name + ": " + e); }
     return oidc_with(name, d.issuer, d.authorization_endpoint, d.token_endpoint, d.userinfo_endpoint,
                      d.jwks_uri, d.secret_in_body, client_id, client_secret, redirect_url, scopes, keys);
 }
@@ -224,9 +223,9 @@ fn oidc_with(name: str, issuer: str, authorize_url: str, token_url: str, userinf
         return err("oauth " + name + ": an OpenID Connect provider needs the openid scope");
     }
     let jr = jwt.new_jwks(jwks_uri);
-    guard let j = jr else let e = err_of(jr) { return err("oauth " + name + ": jwks_uri: " + e); }
+    guard let j = jr else |e| { return err("oauth " + name + ": jwks_uri: " + e); }
     let r = oauth_provider(name, client_id, client_secret, authorize_url, token_url, redirect_url, sc, keys);
-    guard let o = r else let e = err_of(r) { return err(e); }
+    guard let o = r else |e| { return err(e); }
     o.issuer = issuer;
     o.jwks = some(j);
     o.userinfo_url = userinfo_url;
@@ -281,7 +280,7 @@ pub fn oauth_from_config(cfg: Config, name: str, keys: CookieKeys,
 }
 
 fn with_userinfo(r: result[OAuth, str], url: str) -> result[OAuth, str] {
-    guard let o = r else let e = err_of(r) { return err(e); }
+    guard let o = r else |e| { return err(e); }
     if len(url) > 0 {
         o.userinfo_url = url;
     }
@@ -307,10 +306,9 @@ fn oauth_now() -> int {
 }
 
 fn seal_flow(o: OAuth, f: Flow) -> result[str, str] {
-    let kr = flow_key(o.keys.keys[0]);
-    guard let k = kr else let e = err_of(kr) { return err(e); }
+    guard let k = flow_key(o.keys.keys[0]) else |e| { return err(e); }
     let sr = crypto.seal(k, to_bytes(json.encode(f)), to_bytes(flow_cookie_name(o)));
-    guard let sealed = sr else let e = err_of(sr) { return err(e); }
+    guard let sealed = sr else |e| { return err(e); }
     return ok(strings.replace(encoding.base64url_encode(sealed), "=", ""));
 }
 
@@ -337,8 +335,7 @@ fn open_flow(o: OAuth, raw: str) -> opt[Flow] {
 }
 
 fn random_token(n: int) -> result[str, str] {
-    let rr = crypto.rand(n);
-    guard let b = rr else let e = err_of(rr) { return err(e); }
+    guard let b = crypto.rand(n) else |e| { return err(e); }
     return ok(oauthwire.token_of(b));
 }
 
@@ -351,16 +348,12 @@ pub fn oauth_start[S](c: Ctx[S], o: OAuth, return_to: str) -> result[http.Respon
     if len(o.keys.keys) == 0 {
         return err("oauth " + o.name + ": no cookie keys to seal the login flow with: set COOKIE_KEYS");
     }
-    let vr = crypto.rand(32);
-    guard let vb = vr else let e = err_of(vr) { return err("oauth: random: " + e); }
-    let verr = oauthwire.pkce_verifier(vb);
-    guard let verifier = verr else let e = err_of(verr) { return err(e); }
-    let sr = random_token(32);
-    guard let state = sr else let e = err_of(sr) { return err("oauth: random: " + e); }
+    guard let vb = crypto.rand(32) else |e| { return err("oauth: random: " + e); }
+    guard let verifier = oauthwire.pkce_verifier(vb) else |e| { return err(e); }
+    guard let state = random_token(32) else |e| { return err("oauth: random: " + e); }
     let nonce = "";
     if len(o.issuer) > 0 {
-        let nr = random_token(32);
-        guard let n = nr else let e = err_of(nr) { return err("oauth: random: " + e); }
+        guard let n = random_token(32) else |e| { return err("oauth: random: " + e); }
         nonce = n;
     }
     let extra: [oauthwire.Param] = [];
@@ -369,11 +362,10 @@ pub fn oauth_start[S](c: Ctx[S], o: OAuth, return_to: str) -> result[http.Respon
     }
     let ur = oauthwire.authorize_url(o.authorize_url, o.client_id, o.redirect_url, o.scopes, state,
                                      oauthwire.pkce_challenge(verifier), nonce, extra);
-    guard let url = ur else let e = err_of(ur) { return err("oauth " + o.name + ": " + e); }
+    guard let url = ur else |e| { return err("oauth " + o.name + ": " + e); }
     let f = Flow { s: state, v: verifier, n: nonce, r: oauthwire.safe_return(return_to),
                    t: oauth_now() + o.flow_ttl };
-    let cr = seal_flow(o, f);
-    guard let sealed = cr else let e = err_of(cr) { return err("oauth: sealing the flow: " + e); }
+    guard let sealed = seal_flow(o, f) else |e| { return err("oauth: sealing the flow: " + e); }
     let ck = new_cookie(flow_cookie_name(o), sealed);
     ck.max_age = o.flow_ttl;
     // Lax, not Strict: the provider's redirect back is a cross-site
@@ -413,8 +405,7 @@ pub fn oauth_finish[S](c: Ctx[S], o: OAuth) -> result[OAuthLogin, OAuthError] {
     }
     let deadline = until_of(time.mono() + o.timeout);
     let body = oauthwire.code_body(code, o.redirect_url, f.v, o.client_id, o.client_secret, o.secret_in_body);
-    let tr = token_request(o, body, deadline);
-    guard let t = tr else let e = err_of(tr) { return err(e); }
+    guard let t = token_request(o, body, deadline) else |e| { return err(e); }
     let login = OAuthLogin { tokens: t, subject: "", email: "", name: "", return_to: f.r };
     if len(o.issuer) == 0 {
         return ok(login);
@@ -441,7 +432,7 @@ fn id_login(o: OAuth, login: OAuthLogin, nonce: str, deadline: until) -> result[
     let rules = jwt.id_token_rules(o.issuer, o.client_id);
     rules.nonce = some(nonce);
     let vr: result[IdClaims, str] = jwt.verify_id_token_jwks(login.tokens.id_token, j, rules, oauth_now(), deadline);
-    guard let claims = vr else let e = err_of(vr) { return err(oauth_fail("id_token", e)); }
+    guard let claims = vr else |e| { return err(oauth_fail("id_token", e)); }
     if len(claims.sub) == 0 {
         return err(oauth_fail("id_token", "the ID token has no subject"));
     }
@@ -481,7 +472,7 @@ pub fn oauth_userinfo[T](o: OAuth, access_token: str) -> result[T, OAuthError] {
     req.headers["Accept"] = "application/json";
     req.max_redirects = 0;
     let rr = httpc.client_send(o.http, req, until_of(time.mono() + o.timeout));
-    guard let resp = rr else let e = err_of(rr) { return err(oauth_fail("provider_unreachable", e)); }
+    guard let resp = rr else |e| { return err(oauth_fail("provider_unreachable", e)); }
     if resp.status != 200 {
         return err(oauth_fail("userinfo", "HTTP " + to_str(resp.status)));
     }
@@ -489,7 +480,7 @@ pub fn oauth_userinfo[T](o: OAuth, access_token: str) -> result[T, OAuthError] {
         return err(oauth_fail("userinfo", "reply larger than 1 MB"));
     }
     let vr: result[T, str] = json.decode(resp.body);
-    guard let v = vr else let e = err_of(vr) { return err(oauth_fail("userinfo", e)); }
+    guard let v = vr else |e| { return err(oauth_fail("userinfo", e)); }
     return ok(v);
 }
 
@@ -504,7 +495,7 @@ fn token_request(o: OAuth, body: str, deadline: until) -> result[OAuthTokens, OA
     req.body = to_bytes(body);
     req.max_redirects = 0;
     let rr = httpc.client_send(o.http, req, deadline);
-    guard let resp = rr else let e = err_of(rr) { return err(oauth_fail("provider_unreachable", e)); }
+    guard let resp = rr else |e| { return err(oauth_fail("provider_unreachable", e)); }
     if len(resp.body) > oauth_max_body() {
         return err(oauth_fail("token_reply", "reply larger than 1 MB"));
     }
@@ -517,7 +508,7 @@ fn token_request(o: OAuth, body: str, deadline: until) -> result[OAuthTokens, OA
         return err(oauth_fail("token_reply", "HTTP " + to_str(resp.status)));
     }
     let tr = oauthwire.parse_tokens(text);
-    guard let t = tr else let e = err_of(tr) { return err(oauth_fail("token_reply", e)); }
+    guard let t = tr else |e| { return err(oauth_fail("token_reply", e)); }
     return ok(OAuthTokens { access_token: t.access_token, refresh_token: t.refresh_token,
                             id_token: t.id_token, scope: t.scope, expires_in: t.expires_in });
 }

@@ -21,8 +21,7 @@ fn ofdl() -> until { return until_of(time.mono() + 5000000000); }
 fn provider_reply(status: int, body: str, conns: int) -> FakeProvider {
     let reqs: [str] = [];
     let p = FakeProvider { port: 0, status: status, body: body, requests: reqs, done: make_chan(conns) };
-    let lr = link_listen(0);
-    guard let ln = lr else let e = err_of(lr) { panic("listen: " + to_str(e)); }
+    guard let ln = link_listen(0) else |e| { panic("listen: " + to_str(e)); }
     p.port = ln.port();
     spawn serve_provider(p, ln, conns);
     return p;
@@ -97,8 +96,7 @@ fn serve_provider(p: FakeProvider, ln: link, conns: int) {
 gc struct OAState { o: OAuth }
 
 fn oa_keys(list: [str]) -> CookieKeys {
-    let r = cookie_keys(list);
-    guard let k = r else let e = err_of(r) { panic(e); }
+    guard let k = cookie_keys(list) else |e| { panic(e); }
     return k;
 }
 
@@ -109,19 +107,18 @@ fn oa_provider(token_port: int) -> OAuth {
     let r = oauth_provider("test", "app-1", "s3cret", "https://id.example.com/authorize",
                            "http://127.0.0.1:" + to_str(token_port) + "/token",
                            "https://app.example.com/cb", ["read"], oa_keys([oa_key_a()]));
-    guard let o = r else let e = err_of(r) { panic(e); }
+    guard let o = r else |e| { panic(e); }
     return o;
 }
 
 fn oa_login(c: Ctx[OAState]) -> http.Response {
-    let r = oauth_start(c, c.state.o, c.query("next"));
-    guard let resp = r else let e = err_of(r) { return text(500, e); }
+    guard let resp = oauth_start(c, c.state.o, c.query("next")) else |e| { return text(500, e); }
     return resp;
 }
 
 fn oa_callback(c: Ctx[OAState]) -> http.Response {
     let r = oauth_finish(c, c.state.o);
-    guard let login = r else let e = err_of(r) { return text(401, e.code + ": " + e.detail); }
+    guard let login = r else |e| { return text(401, e.code + ": " + e.detail); }
     let resp = text(200, "sub=" + login.subject + " email=" + login.email + " name=" + login.name +
                     " at=" + login.tokens.access_token + " rt=" + login.tokens.refresh_token +
                     " exp=" + to_str(login.tokens.expires_in) + " to=" + login.return_to);
@@ -269,15 +266,14 @@ fn test_oauth_refresh_sends_the_refresh_grant() {
     let p = provider_reply(200, "{\"access_token\":\"at-2\",\"token_type\":\"Bearer\",\"refresh_token\":\"rt-2\"}", 1);
     let o = oa_provider(p.port);
     o.secret_in_body = true;
-    let rr = oauth_refresh(o, "rt-1", []);
-    guard let t = rr else let e = err_of(rr) { panic(e.code + ": " + e.detail); }
+    guard let t = oauth_refresh(o, "rt-1", []) else |e| { panic(e.code + ": " + e.detail); }
     assert(t.access_token == "at-2" && t.refresh_token == "rt-2");
     let req = p.requests[0];
     assert(!strings.contains(strings.to_lower(req), "authorization:"), req);
     assert(strings.has_suffix(req, "\r\n\r\ngrant_type=refresh_token&refresh_token=rt-1&client_id=app-1&client_secret=s3cret"),
            req);
     let empty = oauth_refresh(o, "", []);
-    guard let _e = empty else let e = err_of(empty) { assert(e.code == "invalid_request"); return; }
+    guard let _e = empty else |e| { assert(e.code == "invalid_request"); return; }
     panic("refreshed without a token");
 }
 
@@ -296,10 +292,8 @@ struct TestIdClaims {
 }
 
 fn oidc_key() -> jwt.Key {
-    let sr = crypto.ed25519_generate();
-    guard let seed = sr else let e = err_of(sr) { panic(e); }
-    let kr = jwt.ed25519_private_key(seed, "k1");
-    guard let k = kr else let e = err_of(kr) { panic(e); }
+    guard let seed = crypto.ed25519_generate() else |e| { panic(e); }
+    guard let k = jwt.ed25519_private_key(seed, "k1") else |e| { panic(e); }
     return k;
 }
 
@@ -308,17 +302,15 @@ fn oidc_provider_for(port: int, k: jwt.Key) -> OAuth {
     o.issuer = "https://id.example.com";
     o.scopes = ["openid", "email"];
     let jr = jwt.new_jwks("https://id.example.com/jwks");
-    guard let j = jr else let e = err_of(jr) { panic(e); }
-    let pr = jwt.public_of(k);
-    guard let pub_k = pr else let e = err_of(pr) { panic(e); }
+    guard let j = jr else |e| { panic(e); }
+    guard let pub_k = jwt.public_of(k) else |e| { panic(e); }
     jwt.jwks_set_keys(j, [pub_k]);
     o.jwks = some(j);
     return o;
 }
 
 fn id_token(k: jwt.Key, c: TestIdClaims) -> str {
-    let r = jwt.sign_with(c, k);
-    guard let t = r else let e = err_of(r) { panic(e); }
+    guard let t = jwt.sign_with(c, k) else |e| { panic(e); }
     return t;
 }
 
@@ -396,7 +388,7 @@ fn test_oidc_login_refuses_bad_id_tokens() {
 
 fn test_oauth_provider_names_every_problem() {
     let r = oauth_provider("bad name", "", "", "http://id.example.com/a", "ftp://x", "", ["a b"], oa_keys([oa_key_a()]));
-    guard let _o = r else let e = err_of(r) {
+    guard let _o = r else |e| {
         for want in ["name must be", "client id is empty", "authorize URL must use https", "token URL must be",
                      "redirect URL is missing", "scope \"a b\""] {
             assert(strings.contains(e, want), want + " in " + e);
@@ -416,12 +408,12 @@ fn test_oauth_from_config_reads_its_settings() {
     vals["OAUTH_GITHUB_REDIRECT_URL"] = "https://app.example.com/auth/github/cb";
     vals["OAUTH_GITHUB_SCOPES"] = "read:user  user:email";
     let r = oauth_from_config(config_from_values(vals), "github", oa_keys([oa_key_a()]), ofdl());
-    guard let o = r else let e = err_of(r) { panic(e); }
+    guard let o = r else |e| { panic(e); }
     assert(o.client_id == "gh-app" && o.userinfo_url == "https://api.github.com/user" && len(o.scopes) == 2 &&
            o.scopes[1] == "user:email" && o.issuer == "");
     let empty: map[str]str = {};
     let missing = oauth_from_config(config_from_values(empty), "google", oa_keys([oa_key_a()]), ofdl());
-    guard let _m = missing else let e = err_of(missing) {
+    guard let _m = missing else |e| {
         assert(strings.contains(e, "OAUTH_GOOGLE_CLIENT_ID") && strings.contains(e, "OAUTH_GOOGLE_REDIRECT_URL") &&
                strings.contains(e, "OAUTH_GOOGLE_ISSUER"), e);
         return;

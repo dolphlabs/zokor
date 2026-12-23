@@ -25,15 +25,14 @@ fn tls_config() -> ServerConfig {
 }
 
 fn loaded(t: TlsSettings) -> rawptr {
-    let lr = load_tls(t);
-    guard let maybe = lr else let e = err_of(lr) { panic("load_tls: " + e); }
+    guard let maybe = load_tls(t) else |e| { panic("load_tls: " + e); }
     guard let ctx = maybe else { panic("load_tls gave no context"); }
     return ctx;
 }
 
 fn trusting_client() -> rawptr {
     let r: result[rawptr, str] = net.tls_client_ctx("testdata/tls/ca.pem");
-    guard let c = r else let e = err_of(r) { panic("client ctx: " + e); }
+    guard let c = r else |e| { panic("client ctx: " + e); }
     return c;
 }
 
@@ -86,10 +85,9 @@ fn test_tls_config_problems_are_reported() {
         let c = cfg_of(cases[i]);
         let sc = server_config_from(c);
         assert(!sc.tls.on, cases[i] + " turned TLS on");
-        let ck = check(c);
-        if let _ok = ck {
+        if let _ok = check(c) {
             panic(cases[i] + " was accepted");
-        } else let e = err_of(ck) {
+        } else |e| {
             assert(strings.contains(e, wants[i]), "got: " + e);
         }
         i = i + 1;
@@ -97,18 +95,16 @@ fn test_tls_config_problems_are_reported() {
 }
 
 fn test_load_tls_names_the_setting_that_failed() {
-    let lr = load_tls(tls_files("testdata/tls/missing.pem", "testdata/tls/key.pem"));
-    if let _c = lr {
+    if let _c = load_tls(tls_files("testdata/tls/missing.pem", "testdata/tls/key.pem")) {
         panic("a missing certificate loaded");
-    } else let e = err_of(lr) {
+    } else |e| {
         assert(strings.has_prefix(e, "cannot load TLS_CERT_FILE/TLS_KEY_FILE: "), e);
     }
     let t = tls_files("testdata/tls/cert.pem", "testdata/tls/key.pem");
     t.client_ca_file = "testdata/tls/missing-ca.pem";
-    let cr = load_tls(t);
-    if let _c2 = cr {
+    if let _c2 = load_tls(t) {
         panic("a missing client CA loaded");
-    } else let e2 = err_of(cr) {
+    } else |e2| {
         assert(strings.has_prefix(e2, "cannot load TLS_CLIENT_CA_FILE: "), e2);
     }
 }
@@ -118,10 +114,9 @@ fn test_load_tls_names_the_setting_that_failed() {
 fn test_tls_listen_refuses_to_start_without_its_certificate() {
     let sc = tls_config();
     sc.tls.cert_file = "testdata/tls/missing.pem";
-    let r = listen_and_serve_with(tls_router(), 0, sc);
-    if let _n = r {
+    if let _n = listen_and_serve_with(tls_router(), 0, sc) {
         panic("served with a missing certificate");
-    } else let e = err_of(r) {
+    } else |e| {
         assert(strings.contains(e, "TLS_CERT_FILE"), e);
     }
 }
@@ -144,7 +139,7 @@ fn test_tls_https_request_through_serve_tls_conn() {
     let done: chan[int] = make_chan(1);
     spawn serve_then_report(ln, ctx, tls_config(), done);
     let dr: result[rawptr, str] = net.tls_dial("localhost", port, trusting_client());
-    guard let cc = dr else let e = err_of(dr) { panic("dial: " + e); }
+    guard let cc = dr else |e| { panic("dial: " + e); }
     net.tls_send(cc, b"GET /hi HTTP/1.1\r\nHost: localhost\r\n\r\n");
     let first: result[bytes, str] = net.tls_recv_until(cc, 4096, until_of(time.mono() + 2000000000));
     guard let one = first else { panic("first response"); }
@@ -234,9 +229,9 @@ fn test_tls_mutual_requires_a_client_certificate() {
     let cctx = trusting_client();
     let ur: result[bool, str] = net.tls_ctx_use_cert(cctx, "testdata/tls/client.pem",
                                                      "testdata/tls/client-key.pem");
-    guard let _u = ur else let ue = err_of(ur) { panic("client cert: " + ue); }
+    guard let _u = ur else |ue| { panic("client cert: " + ue); }
     let dr2: result[rawptr, str] = net.tls_dial("localhost", port2, cctx);
-    guard let cc2 = dr2 else let e = err_of(dr2) { panic("mtls dial: " + e); }
+    guard let cc2 = dr2 else |e| { panic("mtls dial: " + e); }
     net.tls_send(cc2, b"GET /hi HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n\r\n");
     let ok_body = read_all_tls(cc2);
     assert(strings.contains(ok_body, "hi over GET"), ok_body);

@@ -445,7 +445,7 @@ fn test_ws_over_tls() {
     let cr: result[rawptr, str] = net.tls_client_ctx("testdata/tls/ca.pem");
     guard let cctx = cr else { panic("client ctx"); }
     let dr: result[rawptr, str] = net.tls_dial("localhost", port, cctx);
-    guard let cc = dr else let e = err_of(dr) { panic("dial: " + e); }
+    guard let cc = dr else |e| { panic("dial: " + e); }
     net.tls_send(cc, to_bytes("GET /chat?name=sec HTTP/1.1\r\nHost: t\r\nUpgrade: websocket\r\n" +
                               "Connection: Upgrade\r\nSec-WebSocket-Version: 13\r\n" +
                               "Sec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==\r\n\r\n"));

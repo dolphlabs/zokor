@@ -18,8 +18,7 @@ fn ck_whoami(c: Ctx[CkState]) -> http.Response {
 }
 
 fn ck_keys(list: [str]) -> CookieKeys {
-    let r = cookie_keys(list);
-    guard let k = r else let e = err_of(r) {
+    guard let k = cookie_keys(list) else |e| {
         panic(e);
     }
     return k;
@@ -58,12 +57,10 @@ fn test_every_attribute_is_written() {
 }
 
 fn test_set_cookie_adds_the_header_and_refuses_bad_cookies() {
-    let r = set_cookie(text(200, "ok"), new_cookie("theme", "dark"));
-    guard let resp = r else let e = err_of(r) { panic(e); }
+    guard let resp = set_cookie(text(200, "ok"), new_cookie("theme", "dark")) else |e| { panic(e); }
     assert(resp_header(resp, "set-cookie") == "theme=dark; Path=/; Secure; HttpOnly; SameSite=Lax");
     let bad = new_cookie("theme", "dark; Domain=evil.com");
-    let rb = set_cookie(text(200, "ok"), bad);
-    guard let _no = rb else let e = err_of(rb) {
+    guard let _no = set_cookie(text(200, "ok"), bad) else |e| {
         assert(strings.contains(e, "semicolons"), e);
         return;
     }
@@ -92,8 +89,7 @@ fn test_cookie_problems_name_the_fix() {
 }
 
 fn test_clear_cookie_expires_it_now() {
-    let r = clear_cookie(text(200, "ok"), "theme", "/", "");
-    guard let resp = r else let e = err_of(r) { panic(e); }
+    guard let resp = clear_cookie(text(200, "ok"), "theme", "/", "") else |e| { panic(e); }
     assert(strings.contains(resp_header(resp, "set-cookie"),
                             "theme=; Path=/; Max-Age=0; Expires=Thu, 01 Jan 1970 00:00:00 GMT"));
 }
@@ -133,8 +129,7 @@ fn test_ctx_reads_cookies() {
 }
 
 fn signed_for(name: str, value: str, keys: CookieKeys) -> str {
-    let r = signed_cookie(name, value, keys);
-    guard let c = r else let e = err_of(r) { panic(e); }
+    guard let c = signed_cookie(name, value, keys) else |e| { panic(e); }
     return c.value;
 }
 
@@ -167,8 +162,7 @@ fn test_key_rotation_keeps_old_cookies_valid() {
 }
 
 fn test_keys_must_be_long_enough() {
-    let r = cookie_keys(["short"]);
-    guard let _k = r else let e = err_of(r) {
+    guard let _k = cookie_keys(["short"]) else |e| {
         assert(strings.contains(e, "32 or more"), e);
         let c = cfg_of("COOKIE_KEYS=tooshort\n");
         let ks = cookie_keys_from(c);

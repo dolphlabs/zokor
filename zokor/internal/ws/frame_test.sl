@@ -23,8 +23,7 @@ fn masked_frame(op: int, payload: str, key: [int]) -> bytes {
 }
 
 fn decoded(buf: bytes) -> Frame {
-    let r = decode(buf, 0, 1048576, true);
-    guard let d = r else let e = err_of(r) {
+    guard let d = decode(buf, 0, 1048576, true) else |e| {
         panic("expected a frame, got: " + e);
     }
     if d.kind != Decoded.Frame {
@@ -34,8 +33,7 @@ fn decoded(buf: bytes) -> Frame {
 }
 
 fn why(buf: bytes) -> str {
-    let r = decode(buf, 0, 1048576, true);
-    guard let _d = r else let e = err_of(r) {
+    guard let _d = decode(buf, 0, 1048576, true) else |e| {
         return e;
     }
     return "";
@@ -131,8 +129,7 @@ fn test_control_frame_rules() {
 
 fn test_payload_limit() {
     let f = masked_frame(1, "hello", [1, 2, 3, 4]);
-    let r = decode(f, 0, 4, true);
-    guard let _d = r else let e = err_of(r) {
+    guard let _d = decode(f, 0, 4, true) else |e| {
         assert(e == "frame of 5 bytes exceeds the 4-byte limit");
         return;
     }
@@ -209,8 +206,7 @@ fn test_close_code_rules() {
     assert(!valid_close_code(999));
     assert(!valid_close_code(5000));
     let one: bytes = b".";
-    let r = decode_close(one);
-    guard let _b = r else let e = err_of(r) {
+    guard let _b = decode_close(one) else |e| {
         assert(e == "a close frame with a body needs a two-byte code");
         return;
     }

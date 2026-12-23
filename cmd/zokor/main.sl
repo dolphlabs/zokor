@@ -38,16 +38,13 @@ fn migrate_cmd(args: [str]) {
     limits.max_file_bytes = cli_int(cfg, "MIGRATION_MAX_FILE_BYTES", limits.max_file_bytes);
     limits.max_total_bytes = cli_int(cfg, "MIGRATION_MAX_TOTAL_BYTES", limits.max_total_bytes);
     let seconds = cli_int(cfg, "MIGRATION_TIMEOUT_SECONDS", 60);
-    let checked = zokor.check(cfg);
-    guard let _ok = checked else let e = err_of(checked) { io.eprintln(e); exit(2); }
+    guard let _ok = zokor.check(cfg) else |e| { io.eprintln(e); exit(2); }
     if seconds < 1 || seconds > 86400 { io.eprintln("MIGRATION_TIMEOUT_SECONDS must be 1..86400"); exit(2); }
-    let loaded = zokor.load_migrations(dir, limits);
-    guard let ms = loaded else let e = err_of(loaded) { io.eprintln(e); exit(1); }
-    let opened = zokor.pg_from_config(cfg);
-    guard let p = opened else let e = err_of(opened) { io.eprintln(e); exit(1); }
+    guard let ms = zokor.load_migrations(dir, limits) else |e| { io.eprintln(e); exit(1); }
+    guard let p = zokor.pg_from_config(cfg) else |e| { io.eprintln(e); exit(1); }
     let migrated = zokor.migrate(p, ms, until_of(time.mono() + seconds * 1000000000));
     zokor.pg_close(p);
-    guard let n = migrated else let e = err_of(migrated) { io.eprintln(e); exit(1); }
+    guard let n = migrated else |e| { io.eprintln(e); exit(1); }
     println("applied " + to_str(n) + " migrations");
 }
 
@@ -114,7 +111,7 @@ fn new_cmd(args: [str]) {
     let name = f.rest[0];
     let r = new_project(name, db == "pg", flag(f, "--zokor-git", default_git()),
                         flag(f, "--zokor-tag", default_tag()));
-    guard let written = r else let e = err_of(r) {
+    guard let written = r else |e| {
         io.eprintln("zokor: " + e);
         exit(1);
     }
@@ -141,13 +138,11 @@ fn add_route_cmd(args: [str]) {
             exit(2);
         }
     }
-    let sr = service_of(".");
-    guard let _service = sr else let e = err_of(sr) {
+    guard let _service = service_of(".") else |e| {
         io.eprintln("zokor: " + e);
         exit(1);
     }
-    let r = add_route_at(".", feature, method, path, args[6]);
-    guard let written = r else let e = err_of(r) {
+    guard let written = add_route_at(".", feature, method, path, args[6]) else |e| {
         io.eprintln("zokor: " + e);
         exit(1);
     }
@@ -185,13 +180,11 @@ fn add_cmd(args: [str]) {
                     "): pass --entity, e.g. --entity item");
         exit(2);
     }
-    let sr = service_of(".");
-    guard let service = sr else let e = err_of(sr) {
+    guard let service = service_of(".") else |e| {
         io.eprintln("zokor: " + e);
         exit(1);
     }
-    let r = add_feature_at(".", feature_vars(service, feature, entity, "."));
-    guard let written = r else let e = err_of(r) {
+    guard let written = add_feature_at(".", feature_vars(service, feature, entity, ".")) else |e| {
         io.eprintln("zokor: " + e);
         exit(1);
     }

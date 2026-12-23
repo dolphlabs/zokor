@@ -33,8 +33,7 @@ fn test_every_problem_is_reported_at_once() {
     require_one_of(c, "MODE", ["dev", "prod"]);
     assert(len(problems(c)) == 5);
     assert(!is_valid(c));
-    let r = check(c);
-    guard let _ok = r else let e = err_of(r) {
+    guard let _ok = check(c) else |e| {
         assert(says(e, "SERVICE_NAME is required but not set"));
         assert(says(e, "PORT must be a TCP port (1-65535)"));
         assert(says(e, "DATABASE_URL is required but not set"));
@@ -62,8 +61,7 @@ fn test_secrets_are_masked_in_the_report() {
     let c = cfg_of("DATABASE_URL=not-a-dsn\nSERVICE_NAME=\n");
     require_dsn(c, "DATABASE_URL");
     require(c, "SERVICE_NAME");
-    let r = check(c);
-    guard let _ok = r else let e = err_of(r) {
+    guard let _ok = check(c) else |e| {
         assert(!says(e, "not-a-dsn"));
         assert(says(e, "characters, hidden"));
         return;
@@ -137,8 +135,7 @@ fn test_config_profile_files_overlay_base_for_each_profile() {
     os.unsetenv(key);
     for profile in ["dev", "test", "prod"] {
         let cfg = load_config_with(config_test_options(profile));
-        let checked_ = check(cfg);
-        guard let _valid = checked_ else let e = err_of(checked_) { panic(e); }
+        guard let _valid = check(cfg) else |e| { panic(e); }
         assert(cfg.profile == profile && str_or(cfg, key, "missing") == profile);
         assert(str_or(cfg, "ZOKOR_TEST_PROFILE_BASE", "missing") == "present");
         assert(len(cfg.sources) == 2 && cfg.source == "testdata/config-profiles/.env." + profile);
@@ -195,8 +192,7 @@ fn test_config_profile_rejects_traversal_and_collects_all_load_options() {
     options.directory = "";
     options.max_file_bytes = 0;
     let cfg = load_config_with(options);
-    let checked_ = check(cfg);
-    guard let _ok = checked_ else let e = err_of(checked_) {
+    guard let _ok = check(cfg) else |e| {
         assert(len(cfg.problems) == 3 && says(e, "ZOKOR_PROFILE") && says(e, "directory") && says(e, "max_file_bytes"));
         assert(cfg.profile == "" && len(cfg.sources) == 0);
         return;
@@ -209,8 +205,7 @@ fn test_config_load_errors_collect_each_file_and_required_fields() {
     options.max_file_bytes = 1;
     let cfg = load_config_with(options);
     require(cfg, "ZOKOR_TEST_CONFIG_MISSING_REQUIRED");
-    let checked_ = check(cfg);
-    guard let _ok = checked_ else let e = err_of(checked_) {
+    guard let _ok = check(cfg) else |e| {
         assert(len(cfg.problems) == 3 && says(e, "testdata/config-profiles/.env exceeds max_file_bytes") && says(e, "testdata/config-profiles/.env.test exceeds max_file_bytes"));
         assert(says(e, "ZOKOR_TEST_CONFIG_MISSING_REQUIRED is required"));
         return;

@@ -1,14 +1,12 @@
 fn dec(s: str) -> Packet {
-    let r = decode(s);
-    guard let p = r else let e = err_of(r) {
+    guard let p = decode(s) else |e| {
         panic("expected a packet from '" + s + "': " + e);
     }
     return p;
 }
 
 fn bad(s: str) -> str {
-    let r = decode(s);
-    guard let _p = r else let e = err_of(r) {
+    guard let _p = decode(s) else |e| {
         return e;
     }
     return "";

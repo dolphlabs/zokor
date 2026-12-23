@@ -21,14 +21,12 @@ fn test_traceparent_rejects_ambiguity_and_preserves_sampled_bit() {
 }
 
 fn tracing_test_driver() -> Tracer {
-    let r = new_tracer(trace_config());
-    guard let t = r else let e = err_of(r) { panic(e); }
+    guard let t = new_tracer(trace_config()) else |e| { panic(e); }
     return t;
 }
 
 fn tracing_test_context(t: Tracer, headers: bytes) -> TraceContext {
-    let r = trace_context(t, headers);
-    guard let ctx = r else let e = err_of(r) { panic(e); }
+    guard let ctx = trace_context(t, headers) else |e| { panic(e); }
     return ctx;
 }
 
@@ -54,8 +52,7 @@ fn test_tracing_outbound_headers_are_private_and_get_a_child_span() {
     let req = httpc.new_request("GET", "http://127.0.0.1/");
     req.headers["TraceParent"] = "stale";
     req.headers["X-Test"] = "kept";
-    let made = trace_request(tc, req);
-    guard let out = made else let e = err_of(made) { panic(e); }
+    guard let out = trace_request(tc, req) else |e| { panic(e); }
     assert(req.headers["TraceParent"] == "stale" && !has(req.headers, "traceparent"));
     assert(!has(out.headers, "TraceParent") && out.headers["X-Test"] == "kept");
     assert(out.headers["tracestate"] == "vendor=value");
@@ -78,7 +75,7 @@ fn test_tracing_config_collects_errors_and_bounds_headers() {
     let cfg = trace_config();
     cfg.max_parent_bytes = 54; cfg.max_state_bytes = 513; cfg.max_state_members = 0;
     let bad = new_tracer(cfg);
-    guard let _t = bad else let e = err_of(bad) {
+    guard let _t = bad else |e| {
         assert(strings.contains(e, "max_parent_bytes") && strings.contains(e, "max_state_bytes") && strings.contains(e, "max_state_members"), e);
         let good = trace_config();
         good.max_parent_bytes = 55; good.max_state_bytes = 8; good.max_state_members = 1;

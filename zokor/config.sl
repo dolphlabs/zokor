@@ -17,7 +17,7 @@
 //     let dsn  = zokor.require_dsn(cfg, "DATABASE_URL");
 //     let from = zokor.require_email(cfg, "ALERT_FROM");
 //     let mode = zokor.require_one_of(cfg, "MODE", ["dev", "prod"]);
-//     guard let _ok = zokor.check(cfg) else let e = err_of(zokor.check(cfg)) {
+//     guard let _ok = zokor.check(cfg) else |e| {
 //         log.error(e);
 //         exit(1);
 //     }
@@ -95,8 +95,7 @@ fn config_path(directory: str, name: str) -> str {
 
 // Missing files are optional; present files must be regular and within limits.
 fn config_read(path: str, cap: int) -> result[str, str] {
-    let opened = fs.open(path);
-    guard let fd = opened else let e = err_of(opened) { return err("cannot open " + path + ": " + e); }
+    guard let fd = fs.open(path) else |e| { return err("cannot open " + path + ": " + e); }
     let st = fs.fstat(fd);
     if len(st) != 4 || st[0] != 0 {
         fs.close(fd); return err("must be a regular file");
@@ -108,7 +107,7 @@ fn config_read(path: str, cap: int) -> result[str, str] {
         let want = cap - read + 1;
         if want > 65536 { want = 65536; }
         let rr = fs.read(fd, want);
-        guard let chunk = rr else let e = err_of(rr) { fs.close(fd); return err("cannot read " + path + ": " + e); }
+        guard let chunk = rr else |e| { fs.close(fd); return err("cannot read " + path + ": " + e); }
         if len(chunk) == 0 { fs.close(fd); return ok(to_str(bb.finish())); }
         for byte in chunk { if byte == 0 { fs.close(fd); return err("contains NUL; remove it"); } }
         read += len(chunk);
@@ -125,7 +124,7 @@ fn config_apply_file(cfg: Config, path: str, cap: int) {
     push(cfg.sources, path);
     cfg.source = path;
     let loaded = config_read(path, cap);
-    guard let text = loaded else let e = err_of(loaded) { push(cfg.problems, Problem { key: path, reason: e, shown: "" }); return; }
+    guard let text = loaded else |e| { push(cfg.problems, Problem { key: path, reason: e, shown: "" }); return; }
     for key, value in envfile.parse(text) { cfg.values[key] = value; }
 }
 
@@ -282,7 +281,7 @@ fn record(c: Config, key: str, value: str, reason: str) {
 // there, run the rule. Absent and invalid are different problems and
 // read differently in the report.
 fn checked(c: Config, key: str, r: result[bool, str], value: str) -> str {
-    guard let _ok = r else let e = err_of(r) {
+    guard let _ok = r else |e| {
         record(c, key, value, e);
         return value;
     }

@@ -228,8 +228,7 @@ pub fn new_mailer(url: str, ca_file: str) -> result[Mailer, str] {
             return err("smtp+plain:// never sends credentials; use smtps:// or smtp://");
         }
     } else {
-        let cr = net.tls_client_ctx(ca_file);
-        guard let c = cr else let e = err_of(cr) { return err("TLS: " + e); }
+        guard let c = net.tls_client_ctx(ca_file) else |e| { return err("TLS: " + e); }
         ctx = c;
     }
     return ok(Mailer {
@@ -256,14 +255,13 @@ pub fn mailer_from_config(cfg: Config) -> result[Mailer, str] {
         return err("SMTP_URL is not set");
     }
     let mr = new_mailer(url, str_or(cfg, "SMTP_CA_FILE", ""));
-    guard let m = mr else let e = err_of(mr) { return err("SMTP_URL " + e); }
+    guard let m = mr else |e| { return err("SMTP_URL " + e); }
     let problems: [str] = [];
     let from = str_or(cfg, "SMTP_FROM", "");
     if len(from) > 0 {
-        let ar = smtp.parse_address(from);
-        if let _a = ar {
+        if let _a = smtp.parse_address(from) {
             m.from = from;
-        } else let e = err_of(ar) {
+        } else |e| {
             push(problems, "SMTP_FROM " + e);
         }
     }
@@ -307,7 +305,7 @@ fn problem(ps: [Problem], key: str, reason: str) {
 fn note(ps: [Problem], key: str, r: result[bool, str]) {
     if let _ok = r {
         return;
-    } else let e = err_of(r) {
+    } else |e| {
         problem(ps, key, e);
     }
 }
@@ -332,10 +330,9 @@ fn mail_fail(code: int, permanent: bool, detail: str) -> MailError {
 fn addresses(ps: [Problem], field: str, xs: [str]) -> [smtp.Address] {
     let out: [smtp.Address] = [];
     for i in 0..len(xs) {
-        let r = smtp.parse_address(xs[i]);
-        if let a = r {
+        if let a = smtp.parse_address(xs[i]) {
             push(out, a);
-        } else let e = err_of(r) {
+        } else |e| {
             problem(ps, field + "[" + to_str(i) + "]", e);
         }
     }
@@ -356,10 +353,9 @@ fn prepare(m: Mailer, mail: Mail, now: timez.Time, random: bytes) -> result[Prep
     if len(from_s) == 0 {
         problem(ps, "from", "is not set: set it on the mail or set SMTP_FROM");
     } else {
-        let fr = smtp.parse_address(from_s);
-        if let a = fr {
+        if let a = smtp.parse_address(from_s) {
             from = a;
-        } else let e = err_of(fr) {
+        } else |e| {
             problem(ps, "from", e);
         }
     }
@@ -463,7 +459,7 @@ fn wire_send(w: Wire, data: bytes) -> result[bool, MailError] {
         } else {
             r = net.send_until(w.fd, chunk, w.deadline);
         }
-        guard let n = r else let e = err_of(r) { return err(mail_fail(0, false, "smtp: write: " + e)); }
+        guard let n = r else |e| { return err(mail_fail(0, false, "smtp: write: " + e)); }
         if n <= 0 {
             return err(mail_fail(0, false, "smtp: write: the server closed the connection"));
         }
@@ -475,7 +471,7 @@ fn wire_send(w: Wire, data: bytes) -> result[bool, MailError] {
 fn wire_reply(w: Wire) -> result[smtp.Reply, MailError] {
     while true {
         let pr = smtp.parse_reply(w.buf, w.pos, w.max_reply);
-        guard let o = pr else let e = err_of(pr) { return err(mail_fail(0, false, e)); }
+        guard let o = pr else |e| { return err(mail_fail(0, false, e)); }
         if let p = o {
             w.pos += p.used;
             if w.pos == len(w.buf) {
@@ -490,7 +486,7 @@ fn wire_reply(w: Wire) -> result[smtp.Reply, MailError] {
         } else {
             r = net.recv_until(w.fd, 4096, w.deadline);
         }
-        guard let chunk = r else let e = err_of(r) { return err(mail_fail(0, false, "smtp: read: " + e)); }
+        guard let chunk = r else |e| { return err(mail_fail(0, false, "smtp: read: " + e)); }
         if len(chunk) == 0 {
             return err(mail_fail(0, false, "smtp: the server closed the connection"));
         }
@@ -506,8 +502,7 @@ fn wire_reply(w: Wire) -> result[smtp.Reply, MailError] {
 // A reply with the code class wanted (2 for 2xx, 3 for 3xx), else the
 // error a caller returns: permanent for 5xx.
 fn expect(w: Wire, class: int, step: str) -> result[smtp.Reply, MailError] {
-    let rr = wire_reply(w);
-    guard let r = rr else let e = err_of(rr) { return err(e); }
+    guard let r = wire_reply(w) else |e| { return err(e); }
     if r.code / 100 != class {
         return err(mail_fail(r.code, r.code >= 500, "smtp: " + step + ": " + smtp.reply_text(r)));
     }
@@ -515,16 +510,13 @@ fn expect(w: Wire, class: int, step: str) -> result[smtp.Reply, MailError] {
 }
 
 fn command(w: Wire, line: bytes, class: int, step: str) -> result[smtp.Reply, MailError] {
-    let sr = wire_send(w, line);
-    guard let _s = sr else let e = err_of(sr) { return err(e); }
+    guard let _s = wire_send(w, line) else |e| { return err(e); }
     return expect(w, class, step);
 }
 
 fn hello(w: Wire, helo: str, plain_ok: bool) -> result[smtp.Ext, MailError] {
-    let sr = wire_send(w, smtp.cmd_ehlo(helo));
-    guard let _s = sr else let e = err_of(sr) { return err(e); }
-    let rr = wire_reply(w);
-    guard let r = rr else let e = err_of(rr) { return err(e); }
+    guard let _s = wire_send(w, smtp.cmd_ehlo(helo)) else |e| { return err(e); }
+    guard let r = wire_reply(w) else |e| { return err(e); }
     if r.code / 100 == 2 {
         return ok(smtp.extensions(r));
     }
@@ -533,8 +525,7 @@ fn hello(w: Wire, helo: str, plain_ok: bool) -> result[smtp.Ext, MailError] {
     if !plain_ok || r.code < 500 {
         return err(mail_fail(r.code, r.code >= 500, "smtp: EHLO: " + smtp.reply_text(r)));
     }
-    let hr = command(w, smtp.cmd_helo(helo), 2, "HELO");
-    guard let _h = hr else let e = err_of(hr) { return err(e); }
+    guard let _h = command(w, smtp.cmd_helo(helo), 2, "HELO") else |e| { return err(e); }
     return ok(smtp.no_ext());
 }
 
@@ -542,16 +533,16 @@ fn login(w: Wire, m: Mailer, ext: smtp.Ext) -> result[bool, MailError] {
     let mech = smtp.pick_auth(ext);
     if mech == "PLAIN" {
         let r = command(w, smtp.auth_plain(m.user, m.pass), 2, "AUTH PLAIN");
-        guard let _r = r else let e = err_of(r) { return err(e); }
+        guard let _r = r else |e| { return err(e); }
         return ok(true);
     }
     if mech == "LOGIN" {
         let r1 = command(w, to_bytes("AUTH LOGIN\r\n"), 3, "AUTH LOGIN");
-        guard let _a = r1 else let e = err_of(r1) { return err(e); }
+        guard let _a = r1 else |e| { return err(e); }
         let r2 = command(w, smtp.base64_line(m.user), 3, "AUTH LOGIN");
-        guard let _b = r2 else let e = err_of(r2) { return err(e); }
+        guard let _b = r2 else |e| { return err(e); }
         let r3 = command(w, smtp.base64_line(m.pass), 2, "AUTH LOGIN");
-        guard let _c = r3 else let e = err_of(r3) { return err(e); }
+        guard let _c = r3 else |e| { return err(e); }
         return ok(true);
     }
     return err(mail_fail(0, true, "smtp: the server offers no login this client speaks (PLAIN or LOGIN); it offers: " +
@@ -562,22 +553,20 @@ fn dial(m: Mailer, deadline: until) -> result[Wire, MailError] {
     let w = Wire { fd: -1, ssl: nullptr, buf: b"", pos: 0, deadline: deadline, max_reply: m.max_reply };
     if m.security == MailSecurity.Tls {
         let tr = net.tls_dial_until(m.host, m.port, m.tls_ctx, deadline);
-        guard let ssl = tr else let e = err_of(tr) { return err(mail_fail(0, false, "smtp: connect: " + e)); }
+        guard let ssl = tr else |e| { return err(mail_fail(0, false, "smtp: connect: " + e)); }
         w.ssl = ssl;
         return ok(w);
     }
     let dr = net.dial_until(m.host, m.port, deadline);
-    guard let fd = dr else let e = err_of(dr) { return err(mail_fail(0, false, "smtp: connect: " + e)); }
+    guard let fd = dr else |e| { return err(mail_fail(0, false, "smtp: connect: " + e)); }
     w.fd = fd;
     return ok(w);
 }
 
 fn session(w: Wire, m: Mailer, p: Prepared) -> result[MailSent, MailError] {
-    let gr = expect(w, 2, "greeting");
-    guard let _g = gr else let e = err_of(gr) { return err(e); }
+    guard let _g = expect(w, 2, "greeting") else |e| { return err(e); }
     let plain_ok = m.security != MailSecurity.StartTls && len(m.user) == 0;
-    let er = hello(w, m.helo, plain_ok);
-    guard let ext0 = er else let e = err_of(er) { return err(e); }
+    guard let ext0 = hello(w, m.helo, plain_ok) else |e| { return err(e); }
     let ext = ext0;
     if m.security == MailSecurity.StartTls {
         if !ext.starttls {
@@ -585,23 +574,21 @@ fn session(w: Wire, m: Mailer, p: Prepared) -> result[MailSent, MailError] {
                 "(smtp+plain:// is for a server on this machine)"));
         }
         let sr = command(w, to_bytes("STARTTLS\r\n"), 2, "STARTTLS");
-        guard let _s = sr else let e = err_of(sr) { return err(e); }
+        guard let _s = sr else |e| { return err(e); }
         // Bytes after the 220 were sent in clear before the handshake: a
         // man in the middle injecting replies (CVE-2011-0411's class).
         if w.pos != len(w.buf) {
             return err(mail_fail(0, false, "smtp: the server sent data before the TLS handshake"));
         }
         let ur = net.tls_upgrade_until(w.fd as int, m.host, m.tls_ctx, w.deadline);
-        guard let ssl = ur else let e = err_of(ur) { return err(mail_fail(0, false, "smtp: TLS: " + e)); }
+        guard let ssl = ur else |e| { return err(mail_fail(0, false, "smtp: TLS: " + e)); }
         w.ssl = ssl;
         // What the server said in clear is forgotten (RFC 3207 4.2).
-        let er2 = hello(w, m.helo, false);
-        guard let ext2 = er2 else let e = err_of(er2) { return err(e); }
+        guard let ext2 = hello(w, m.helo, false) else |e| { return err(e); }
         ext = ext2;
     }
     if len(m.user) > 0 {
-        let lr = login(w, m, ext);
-        guard let _l = lr else let e = err_of(lr) { return err(e); }
+        guard let _l = login(w, m, ext) else |e| { return err(e); }
     }
     if ext.size > 0 && len(p.data) > ext.size {
         return err(mail_fail(0, true, "smtp: the message is " + to_str(len(p.data)) + " bytes; the server takes at most " +
@@ -617,8 +604,7 @@ fn session(w: Wire, m: Mailer, p: Prepared) -> result[MailSent, MailError] {
         for r in p.rcpts {
             batch.write(smtp.cmd_rcpt(r));
         }
-        let sr = wire_send(w, batch.finish());
-        guard let _s = sr else let e = err_of(sr) { return err(e); }
+        guard let _s = wire_send(w, batch.finish()) else |e| { return err(e); }
         // Every answer is read, so the first refusal is the one reported
         // (a refused MAIL makes each RCPT a 503 that says nothing).
         let bad = false;
@@ -628,8 +614,7 @@ fn session(w: Wire, m: Mailer, p: Prepared) -> result[MailSent, MailError] {
             if i > 0 {
                 step = "RCPT TO " + p.fields[i - 1];
             }
-            let rr = expect(w, 2, step);
-            guard let _r = rr else let e = err_of(rr) {
+            guard let _r = expect(w, 2, step) else |e| {
                 if e.code == 0 {
                     return err(e);
                 }
@@ -644,19 +629,15 @@ fn session(w: Wire, m: Mailer, p: Prepared) -> result[MailSent, MailError] {
             return err(first_bad);
         }
     } else {
-        let mr = command(w, mail_cmd, 2, "MAIL FROM");
-        guard let _m = mr else let e = err_of(mr) { return err(e); }
+        guard let _m = command(w, mail_cmd, 2, "MAIL FROM") else |e| { return err(e); }
         for i in 0..len(p.rcpts) {
             let rr = command(w, smtp.cmd_rcpt(p.rcpts[i]), 2, "RCPT TO " + p.fields[i]);
-            guard let _r = rr else let e = err_of(rr) { return err(e); }
+            guard let _r = rr else |e| { return err(e); }
         }
     }
-    let dr = command(w, to_bytes("DATA\r\n"), 3, "DATA");
-    guard let _d = dr else let e = err_of(dr) { return err(e); }
-    let ur = wire_send(w, smtp.data_payload(p.data));
-    guard let _u = ur else let e = err_of(ur) { return err(e); }
-    let fr = expect(w, 2, "message");
-    guard let final = fr else let e = err_of(fr) { return err(e); }
+    guard let _d = command(w, to_bytes("DATA\r\n"), 3, "DATA") else |e| { return err(e); }
+    guard let _u = wire_send(w, smtp.data_payload(p.data)) else |e| { return err(e); }
+    guard let final = expect(w, 2, "message") else |e| { return err(e); }
     // Delivered. QUIT is a courtesy: its answer changes nothing.
     wire_send(w, to_bytes("QUIT\r\n"));
     return ok(MailSent { message_id: p.message_id, recipients: len(p.rcpts), reply: smtp.reply_text(final) });
@@ -670,11 +651,9 @@ impl Mailer {
 
     pub fn send_until(self: Mailer, mail: Mail, deadline: until) -> result[MailSent, MailError] {
         let rr = crypto.rand(24);
-        guard let random = rr else let e = err_of(rr) { return err(mail_fail(0, false, "smtp: random: " + e)); }
-        let pr = prepare(self, mail, timez.now(), random);
-        guard let p = pr else let e = err_of(pr) { return err(e); }
-        let wr = dial(self, deadline);
-        guard let w = wr else let e = err_of(wr) { return err(e); }
+        guard let random = rr else |e| { return err(mail_fail(0, false, "smtp: random: " + e)); }
+        guard let p = prepare(self, mail, timez.now(), random) else |e| { return err(e); }
+        guard let w = dial(self, deadline) else |e| { return err(e); }
         let r = session(w, self, p);
         wire_close(w);
         return r;

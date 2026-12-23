@@ -2195,7 +2195,7 @@ impl Ctx[S] {
 // against this router's own registry --
 //
 //     let r: result[CreateOrg, http.Response] = zokor.dto(c);
-//     guard let body = r else let resp = err_of(r) {
+//     guard let body = r else |resp| {
 //         return resp;
 //     }
 //
@@ -2206,7 +2206,7 @@ impl Ctx[S] {
 // own `S`) -- see "Generic structs" in slang's README.
 pub fn dto[S, T](c: Ctx[S]) -> result[T, http.Response] {
     let r: result[T, str] = json.decode(dto_text(c.body_bytes()));
-    guard let v = r else let e = err_of(r) {
+    guard let v = r else |e| {
         return err(decode_failed(c.errors, e, c.request_id));
     }
     return ok(v);
@@ -2255,7 +2255,7 @@ fn query_json(qs: str) -> str {
 // same field-level errors a bad body gets --
 //
 //     let r: result[Search, http.Response] = zokor.query_as(c);
-//     guard let q = r else let resp = err_of(r) {
+//     guard let q = r else |resp| {
 //         return resp;
 //     }
 //
@@ -2264,7 +2264,7 @@ fn query_json(qs: str) -> str {
 // silently. A plain function for the same reason `dto` is one.
 pub fn query_as[S, T](c: Ctx[S]) -> result[T, http.Response] {
     let r: result[T, str] = json.decode(snake_keys(query_json(path.query_of(c.req.path))));
-    guard let v = r else let e = err_of(r) {
+    guard let v = r else |e| {
         return err(decode_failed(c.errors, e, c.request_id));
     }
     return ok(v);

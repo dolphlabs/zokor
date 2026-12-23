@@ -507,13 +507,11 @@ impl Hub {
         if len(channel) == 0 {
             return err("a shared hub needs a channel");
         }
-        let pr = redis.new_pool(url, 2);
-        guard let p = pr else let e = err_of(pr) {
+        guard let p = redis.new_pool(url, 2) else |e| {
             return err(e);
         }
         let dl = until_of(time.mono() + relay_connect_timeout());
-        let sr = redis.subscribe(url, [channel], relay_no_patterns(), dl);
-        guard let sub = sr else let e = err_of(sr) {
+        guard let sub = redis.subscribe(url, [channel], relay_no_patterns(), dl) else |e| {
             return err(e);
         }
         let box: chan[str] = make_chan(relay_capacity());

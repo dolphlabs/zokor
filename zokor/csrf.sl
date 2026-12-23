@@ -57,8 +57,7 @@ pub fn csrf_guard(origins: [str]) -> result[CsrfGuard, str] {
 // CSRF_TRUSTED_ORIGINS, comma separated. A malformed origin is a config
 // problem at startup, like any other.
 pub fn csrf_guard_from(cfg: Config) -> CsrfGuard {
-    let r = csrf_guard(comma_list(str_or(cfg, "CSRF_TRUSTED_ORIGINS", "")));
-    guard let g = r else let e = err_of(r) {
+    guard let g = csrf_guard(comma_list(str_or(cfg, "CSRF_TRUSTED_ORIGINS", ""))) else |e| {
         record(cfg, "CSRF_TRUSTED_ORIGINS", "", e);
         let nothing: map[str]bool = {};
         return CsrfGuard { trusted: nothing };

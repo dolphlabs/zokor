@@ -395,8 +395,7 @@ pub fn openapi_document(routes: [str], reg: Registry, api: OpenApi) -> result[st
         if len(definition) > limits.max_schema_bytes { api_problem(problems, field, "exceeds max_schema_bytes"); continue; }
         if len(definition) > limits.max_total_schema_bytes - total { api_problem(problems, field, "exceeds max_total_schema_bytes"); continue; }
         total += len(definition);
-        let parsed = parse(definition);
-        guard let schema = parsed else let e = err_of(parsed) { api_problem(problems, field, e); continue; }
+        guard let schema = parse(definition) else |e| { api_problem(problems, field, e); continue; }
         schemas[name] = schema;
     }
     for name in schema_names {
@@ -430,7 +429,7 @@ pub fn openapi_document(routes: [str], reg: Registry, api: OpenApi) -> result[st
         if has(omitted, line) || has(included, line) { continue; }
         included[line] = true;
         let parsed = apiwire.route(line, limits.max_collection_entries);
-        guard let route_ = parsed else let e = err_of(parsed) { api_problem(problems, "routes." + line, e); continue; }
+        guard let route_ = parsed else |e| { api_problem(problems, "routes." + line, e); continue; }
         if has(shapes, route_.shape) && shapes[route_.shape] != route_.template { api_problem(problems, "routes." + line, "same template hierarchy has different parameter names; use one set of names or omit a route"); }
         shapes[route_.shape] = route_.template;
         let path_item = paths.get(route_.template);

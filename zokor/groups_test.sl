@@ -272,7 +272,7 @@ fn test_multipart_builder_round_trips() {
         .build();
     let form = parse_form(http.header(req, "content-type") ?? "", req.body,
                           uploads_allowing(["image/png"]));
-    guard let f = form else let e = err_of(form) {
+    guard let f = form else |e| {
         panic("expected the form to parse: " + e.detail);
     }
     assert(value(f, "title") == "My avatar");

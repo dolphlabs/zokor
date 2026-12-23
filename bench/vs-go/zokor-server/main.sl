@@ -42,7 +42,7 @@ gc struct EchoBody {
 
 fn echo(c: zokor.Ctx[Bench]) -> http.Response {
     let r: result[EchoBody, http.Response] = zokor.dto(c);
-    guard let dto = r else let resp = err_of(r) {
+    guard let dto = r else |resp| {
         return resp;
     }
     return zokor.ok_json_bytes(zokor.message_json(dto.message));
@@ -77,8 +77,7 @@ if (proc.getenv("BENCH_MINIMAL") ?? "") == "1" {
     sc.request_ids = false;
     rt.security_headers(zokor.no_security_headers());
 }
-let sr = zokor.listen_and_serve_with(rt, port, sc);
-guard let _n = sr else let e = err_of(sr) {
+guard let _n = zokor.listen_and_serve_with(rt, port, sc) else |e| {
     println(e);
     exit(1);
 }

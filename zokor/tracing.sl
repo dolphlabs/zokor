@@ -58,7 +58,7 @@ fn trace_random(size: int) -> result[str, str] {
     let i = 0;
     while i < 4 {
         let generated = crypto.rand(size);
-        guard let random = generated else let e = err_of(generated) { return err("cannot generate trace identifier: " + e); }
+        guard let random = generated else |e| { return err("cannot generate trace identifier: " + e); }
         let id = encoding.hex_encode(random);
         if tracewire.id_ok(id, size * 2) { return ok(id); }
         i += 1;
@@ -69,8 +69,7 @@ fn trace_random(size: int) -> result[str, str] {
 // Invalid, absent or duplicate parents start a new trace. Invalid state
 // is dropped separately, never changing a valid parent or sampled bit.
 pub fn trace_context(t: Tracer, headers: bytes) -> result[TraceContext, str] {
-    let generated = trace_random(8);
-    guard let span = generated else let e = err_of(generated) { return err(e); }
+    guard let span = trace_random(8) else |e| { return err(e); }
     let parents = header_list(headers, "traceparent");
     if len(parents) == 1 && len(parents[0]) <= t.max_parent_bytes {
         let parsed = tracewire.parent(parents[0]);
@@ -90,8 +89,7 @@ pub fn trace_context(t: Tracer, headers: bytes) -> result[TraceContext, str] {
                 span_id: span, sampled: parent.sampled, state: state });
         }
     }
-    let made = trace_random(16);
-    guard let id = made else let e = err_of(made) { return err(e); }
+    guard let id = trace_random(16) else |e| { return err(e); }
     return ok(TraceContext { trace_id: id, parent_id: "", span_id: span,
         sampled: tracewire.sampled(id, t.sample_ratio), state: "" });
 }
@@ -111,11 +109,10 @@ pub fn trace_header(ctx: TraceContext) -> result[str, str] {
 pub fn trace_request(ctx: TraceContext, req: httpc.Request) -> result[httpc.Request, str] {
     if len(ctx.trace_id) == 0 { return ok(req); }
     let valid = trace_header(ctx);
-    guard let _h = valid else let e = err_of(valid) { return err(e); }
+    guard let _h = valid else |e| { return err(e); }
     let state = tracewire.state(ctx.state, 512, 32);
     if len(ctx.state) > 0 && len(state) == 0 { return err("TraceContext state must be valid W3C tracestate"); }
-    let generated = trace_random(8);
-    guard let span = generated else let e = err_of(generated) { return err(e); }
+    guard let span = trace_random(8) else |e| { return err(e); }
     let child = TraceContext { trace_id: ctx.trace_id, parent_id: ctx.span_id,
         span_id: span, sampled: ctx.sampled, state: state };
     return traced_as(child, req);
@@ -125,8 +122,7 @@ pub fn trace_request(ctx: TraceContext, req: httpc.Request) -> result[httpc.Requ
 // span that exists: traced_send records it, trace_request does not.
 fn traced_as(ctx: TraceContext, req: httpc.Request) -> result[httpc.Request, str] {
     let state = ctx.state;
-    let hdr = trace_header(ctx);
-    guard let parent = hdr else let e = err_of(hdr) { return err(e); }
+    guard let parent = trace_header(ctx) else |e| { return err(e); }
     let headers: map[str]str = {};
     for k, v in req.headers {
         let lower = strings.to_lower(k);

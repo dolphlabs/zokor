@@ -9,13 +9,11 @@ fn test_vary_accept_is_distinct_from_accept_encoding() {
 
 gc struct NegotiationState { n: Negotiator }
 fn negotiation_state(offers: [str]) -> NegotiationState {
-    let made = new_negotiator(offers, accept_limits());
-    guard let n = made else let e = err_of(made) { panic(e); }
+    guard let n = new_negotiator(offers, accept_limits()) else |e| { panic(e); }
     return NegotiationState { n: n };
 }
 fn negotiation_handler(c: Ctx[NegotiationState]) -> http.Response {
-    let picked = negotiate(c, c.state.n);
-    guard let media = picked else let bad = err_of(picked) { return bad; }
+    guard let media = negotiate(c, c.state.n) else |bad| { return bad; }
     return bytes_of(200, media, b"chosen");
 }
 fn negotiation_router() -> Router[NegotiationState] {
@@ -48,8 +46,7 @@ fn test_negotiation_preserves_quoted_values_across_repeated_header_lines() {
 fn test_negotiator_collects_startup_errors_and_copies_offers_and_limits() {
     let cfg = accept_limits();
     cfg.max_bytes = 0; cfg.max_ranges = 0; cfg.max_params = -1; cfg.max_offer_bytes = 0;
-    let bad = new_negotiator(["text/*", "invalid"], cfg);
-    guard let _b = bad else let e = err_of(bad) {
+    guard let _b = new_negotiator(["text/*", "invalid"], cfg) else |e| {
         for name in ["max_bytes", "max_ranges", "max_params", "max_offer_bytes", "offers[0]", "offers[1]"] {
             assert(strings.contains(e, name), e);
         }
@@ -78,7 +75,7 @@ fn test_vary_checks_all_lines_and_exact_tokens() {
 fn test_checked_redirects_preserve_status_location_and_empty_body() {
     for code in [301, 302, 303, 307, 308] {
         let made = redirect_checked(code as i32, "/next?x=1#part", redirect_rules());
-        guard let answer = made else let e = err_of(made) { panic(e); }
+        guard let answer = made else |e| { panic(e); }
         assert(answer.status == code as i32 && answer.location == "/next?x=1#part" && len(answer.body) == 0);
         assert(answer.status_text == status_text(code as i32));
     }
@@ -92,11 +89,11 @@ fn test_checked_redirects_preserve_status_location_and_empty_body() {
 }
 fn test_checked_redirect_errors_collect_fields_without_echoing_secrets() {
     let bad = redirect_checked(200, "https://user:secret@host/", redirect_rules());
-    guard let _b = bad else let e = err_of(bad) {
+    guard let _b = bad else |e| {
         assert(strings.contains(e, "status") && strings.contains(e, "location") && !strings.contains(e, "secret"));
         let rules = redirect_rules(); rules.allow_external = true;
         let port = redirect_checked(303, "http://host:secret/", rules);
-        guard let _p = port else let pe = err_of(port) {
+        guard let _p = port else |pe| {
             assert(strings.contains(pe, "location") && !strings.contains(pe, "secret"));
             return;
         }
@@ -105,8 +102,7 @@ fn test_checked_redirect_errors_collect_fields_without_echoing_secrets() {
     panic("invalid redirect accepted");
 }
 fn negotiation_large(c: Ctx[NegotiationState]) -> http.Response {
-    let picked = negotiate(c, c.state.n);
-    guard let media = picked else let bad = err_of(picked) { return bad; }
+    guard let media = negotiate(c, c.state.n) else |bad| { return bad; }
     return bytes_of(200, media, to_bytes(strings.repeat("a", 4096)));
 }
 fn test_negotiation_gzip_and_cors_keep_all_vary_fields() {

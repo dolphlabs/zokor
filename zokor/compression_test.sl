@@ -64,8 +64,7 @@ fn test_json_is_gzipped_for_a_client_that_accepts_it() {
     assert(resp_header(gz, "content-encoding") == "gzip");
     assert(resp_header(gz, "vary") == "Accept-Encoding");
     assert(len(gz.body) < len(plain.body));
-    let ur = compress.gunzip(gz.body, 1 << 20);
-    guard let back = ur else let e = err_of(ur) { panic(e); }
+    guard let back = compress.gunzip(gz.body, 1 << 20) else |e| { panic(e); }
     assert(back == plain.body);
     // the plain variant says it varies too, so a cache that stores it
     // first still keys on Accept-Encoding

@@ -1,8 +1,7 @@
 import "strings";
 
 fn tp_of(list: str) -> TrustedProxies {
-    let r = parse_trusted_proxies(list);
-    guard let tp = r else let e = err_of(r) {
+    guard let tp = parse_trusted_proxies(list) else |e| {
         panic("did not parse '" + list + "': " + e);
     }
     return tp;
@@ -38,8 +37,7 @@ fn test_trusted_proxies_parse_addresses_and_cidrs() {
 }
 
 fn test_trusted_proxies_report_every_problem_with_a_fix() {
-    let r = parse_trusted_proxies("10.0.0.1/8, nonsense, 10.0.0.0/33, 1.2.3.4");
-    guard let _tp = r else let e = err_of(r) {
+    guard let _tp = parse_trusted_proxies("10.0.0.1/8, nonsense, 10.0.0.0/33, 1.2.3.4") else |e| {
         if strings.find(e, "did you mean 10.0.0.0/8") < 0 ||
            strings.find(e, "'nonsense' is not an IPv4 address or CIDR") < 0 ||
            strings.find(e, "'10.0.0.0/33': the prefix after / must be 0-32") < 0 {

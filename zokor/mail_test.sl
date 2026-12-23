@@ -38,15 +38,14 @@ fn fake(tls: str) -> FakeSmtp {
 
 // Listens on a free port and serves one connection in its own task.
 fn serve(f: FakeSmtp) {
-    let lr = link_listen(0);
-    guard let ln = lr else let e = err_of(lr) { panic("listen: " + to_str(e)); }
+    guard let ln = link_listen(0) else |e| { panic("listen: " + to_str(e)); }
     f.port = ln.port();
     spawn serve_fake(f, ln);
 }
 
 fn server_ctx() -> rawptr {
     let r: result[rawptr, str] = net.tls_server_ctx("testdata/tls/cert.pem", "testdata/tls/key.pem");
-    guard let c = r else let e = err_of(r) { panic("server ctx: " + e); }
+    guard let c = r else |e| { panic("server ctx: " + e); }
     return c;
 }
 
@@ -172,8 +171,7 @@ fn finish(f: FakeSmtp) {
 }
 
 fn mailer_of(url: str) -> Mailer {
-    let r = new_mailer(url, "testdata/tls/ca.pem");
-    guard let m = r else let e = err_of(r) { panic("new_mailer: " + e); }
+    guard let m = new_mailer(url, "testdata/tls/ca.pem") else |e| { panic("new_mailer: " + e); }
     m.helo = "client.test";
     m.timeout = 3000000000;
     m.from = "Shop <shop@x.test>";
@@ -181,12 +179,12 @@ fn mailer_of(url: str) -> Mailer {
 }
 
 fn sent(r: result[MailSent, MailError]) -> MailSent {
-    guard let s = r else let e = err_of(r) { panic("send: " + e.detail); }
+    guard let s = r else |e| { panic("send: " + e.detail); }
     return s;
 }
 
 fn failed(r: result[MailSent, MailError]) -> MailError {
-    guard let _s = r else let e = err_of(r) { return e; }
+    guard let _s = r else |e| { return e; }
     panic("send succeeded");
 }
 
@@ -273,7 +271,7 @@ fn test_mail_verifies_the_server_certificate() {
     serve(f);
     // The system roots do not trust the test CA.
     let r = new_mailer("smtps://localhost:" + to_str(f.port), "");
-    guard let m = r else let e = err_of(r) { panic(e); }
+    guard let m = r else |e| { panic(e); }
     m.from = "shop@x.test";
     m.timeout = 3000000000;
     let e = failed(m.send(new_mail("ada@y.test", "Hi", "b")));
@@ -359,8 +357,7 @@ fn test_mail_checks_every_field_at_once() {
     mail.attach("a.pdf", "application/pdf; x=y", b"x");
     mail.header("Bcc", "evil@x.test");
     mail.header("X-Ok", "line\nbreak");
-    let r = prepare(m, mail, fixed_now(), strings.bytes_zero(24));
-    guard let _p = r else let e = err_of(r) {
+    guard let _p = prepare(m, mail, fixed_now(), strings.bytes_zero(24)) else |e| {
         let keys: [str] = [];
         for p in e.problems {
             push(keys, p.key);
@@ -376,7 +373,7 @@ fn test_mail_checks_every_field_at_once() {
 
 fn prepare_err(m: Mailer, mail: Mail) -> str {
     let r = prepare(m, mail, fixed_now(), strings.bytes_zero(24));
-    guard let _p = r else let e = err_of(r) { return e.detail; }
+    guard let _p = r else |e| { return e.detail; }
     panic("prepared an invalid mail");
 }
 
@@ -397,7 +394,7 @@ fn test_mail_prepare_is_deterministic() {
     let mail = new_mail("ada@y.test", "Hi", "b");
     mail.html = "<p>b</p>";
     let r = prepare(m, mail, fixed_now(), strings.bytes_zero(24));
-    guard let p = r else let e = err_of(r) { panic(e.detail); }
+    guard let p = r else |e| { panic(e.detail); }
     let s = to_str(p.data);
     assert(p.message_id == "<00000000000000000000000000000000@x.test>", p.message_id);
     assert(strings.has_prefix(s, "Date: Tue, 13 Oct 2026 09:30:15 +0000\r\nFrom: Shop <shop@x.test>\r\n"), s);
@@ -406,8 +403,7 @@ fn test_mail_prepare_is_deterministic() {
 }
 
 fn url_err(url: str) -> str {
-    let r = new_mailer(url, "");
-    guard let _m = r else let e = err_of(r) { return e; }
+    guard let _m = new_mailer(url, "") else |e| { return e; }
     panic("accepted " + url);
 }
 
@@ -432,7 +428,7 @@ fn test_mailer_urls() {
 }
 
 fn url_or_err(r: result[Mailer, str]) -> str {
-    guard let _m = r else let e = err_of(r) { return e; }
+    guard let _m = r else |e| { return e; }
     return "";
 }
 
@@ -442,8 +438,7 @@ fn test_mailer_from_config() {
     assert(url_or_err(none_) == "SMTP_URL is not set");
     let c = cfg_of("SMTP_URL=smtp://u:p@mail.example.com\nSMTP_FROM=App <app@example.com>\nSMTP_HELO=api.example.com\nSMTP_TIMEOUT=5s\n");
     assert(has_mailer(c));
-    let r = mailer_from_config(c);
-    guard let m = r else let e = err_of(r) { panic(e); }
+    guard let m = mailer_from_config(c) else |e| { panic(e); }
     assert(m.from == "App <app@example.com>" && m.helo == "api.example.com" && m.timeout == 5000000000);
     let bad = mailer_from_config(cfg_of("SMTP_URL=smtp://mail.example.com\nSMTP_FROM=nope\nSMTP_HELO=bad host\n"));
     let e = url_or_err(bad);

@@ -280,8 +280,7 @@ pub fn cookie_keys(keys: [str]) -> result[CookieKeys, str] {
 // `cfg` for check(cfg), and the result then has no keys.
 pub fn cookie_keys_from(cfg: Config) -> CookieKeys {
     let raw = str_or(cfg, "COOKIE_KEYS", "");
-    let r = cookie_keys(comma_list(raw));
-    guard let ks = r else let e = err_of(r) {
+    guard let ks = cookie_keys(comma_list(raw)) else |e| {
         record(cfg, "COOKIE_KEYS", raw, e);
         return CookieKeys { keys: [] };
     }

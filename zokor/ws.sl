@@ -10,7 +10,7 @@
 //
 //     // a client's bytes came in:
 //     let r = zokor.receive(c, chunk);
-//     guard let msgs = r else let e = err_of(r) {
+//     guard let msgs = r else |e| {
 //         return zokor.close_because(c, e);     // bytes to write, then hang up
 //     }
 //     for m in msgs {
@@ -145,8 +145,7 @@ pub fn is_upgrade(req: http.Request) -> bool {
 // The 101 to send back, or the failure to report. The selected
 // subprotocol is whichever of the client's the server also speaks.
 pub fn upgrade(req: http.Request, rules: WsRules) -> result[http.Response, str] {
-    let r = ws.read(req);
-    guard let h = r else let e = err_of(r) {
+    guard let h = ws.read(req) else |e| {
         return err(e);
     }
     let chosen = "";
@@ -188,8 +187,7 @@ pub fn receive(c: Conn, chunk: bytes) -> result[[Message], str] {
     c.need = 2;
     let at = 0;
     while true {
-        let dr = ws.decode(buf, at, c.rules.max_frame_bytes, true);
-        guard let d = dr else let e = err_of(dr) {
+        guard let d = ws.decode(buf, at, c.rules.max_frame_bytes, true) else |e| {
             return err(e);
         }
         if d.kind == ws.Decoded.Incomplete {
@@ -200,8 +198,7 @@ pub fn receive(c: Conn, chunk: bytes) -> result[[Message], str] {
         at = at + f.size;
 
         if ws.is_control(f.op) {
-            let mr = control(c, f);
-            guard let m = mr else let e = err_of(mr) {
+            guard let m = control(c, f) else |e| {
                 return err(e);
             }
             push(out, m);
@@ -290,8 +287,7 @@ fn control(c: Conn, f: ws.Frame) -> result[Message, str] {
             reason: ""
         });
     }
-    let br = ws.decode_close(f.payload);
-    guard let body = br else let e = err_of(br) {
+    guard let body = ws.decode_close(f.payload) else |e| {
         return err(e);
     }
     // the closing handshake: echo the code back, then the caller hangs up
@@ -432,8 +428,7 @@ pub fn sio_receive(c: Conn, m: Message) -> result[SioEvent, str] {
     if m.kind != Incoming.Text {
         return err("a socket.io packet must arrive in a text frame");
     }
-    let pr = sio.decode(m.text);
-    guard let p = pr else let e = err_of(pr) {
+    guard let p = sio.decode(m.text) else |e| {
         return err(e);
     }
     if p.eio == sio.Eio.Ping {

@@ -75,8 +75,7 @@ pub fn is_int(v: str) -> result[bool, str] {
 }
 
 pub fn in_range(v: str, lo: int, hi: int) -> result[bool, str] {
-    let r = is_int(v);
-    guard let _ok = r else let e = err_of(r) {
+    guard let _ok = is_int(v) else |e| {
         return fail(e);
     }
     let n = to_int(v) ?? 0;
@@ -180,8 +179,7 @@ pub fn is_url(v: str) -> result[bool, str] {
     if len(host) == 0 {
         return fail("must be a URL with a host");
     }
-    let pr = is_printable(v);
-    guard let _p = pr else let e = err_of(pr) {
+    guard let _p = is_printable(v) else |e| {
         return fail(e);
     }
     return ok(true);

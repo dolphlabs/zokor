@@ -168,7 +168,7 @@ pub fn parse_tokens(body: str) -> result[Tokens, str] {
         t = Tokens { access_token: r.access_token, token_type: r.token_type,
                      expires_in: r.expires_in ?? 0, refresh_token: r.refresh_token ?? "",
                      scope: r.scope ?? "", id_token: r.id_token ?? "" };
-    } else let e = err_of(ri) {
+    } else |e| {
         let rs: result[ReplyStr, str] = json.decode(body);
         guard let r = rs else { return err("token reply: " + e); }
         let n = parse_int(r.expires_in);
@@ -257,7 +257,7 @@ pub fn discovery_url(issuer: str) -> str {
 // when the provider lists its PKCE methods. Every problem is reported.
 pub fn parse_discovery(body: str, issuer: str, loopback_http: bool) -> result[Discovery, str] {
     let r: result[DiscoveryDoc, str] = json.decode(body);
-    guard let d = r else let e = err_of(r) { return err("discovery document: " + e); }
+    guard let d = r else |e| { return err("discovery document: " + e); }
     let problems: [str] = [];
     if d.issuer != issuer {
         push(problems, "issuer is " + json.encode(d.issuer) + ", expected " + json.encode(issuer));

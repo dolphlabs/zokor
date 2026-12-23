@@ -90,8 +90,7 @@ fn rd_after(c: Ctx[RdState], resp: http.Response) -> http.Response {
 // Two waits on a peer that never answers, each given c.deadline(): they
 // share the request's budget instead of getting one each.
 fn rd_two_waits(c: Ctx[RdState]) -> http.Response {
-    let dr = net.dial_until("127.0.0.1", c.state.port, c.deadline());
-    guard let fd = dr else let e = err_of(dr) {
+    guard let fd = net.dial_until("127.0.0.1", c.state.port, c.deadline()) else |e| {
         return text(500, "dial: " + e);
     }
     let start = time.mono() as int;
@@ -194,12 +193,10 @@ fn test_a_request_that_never_asks_makes_no_context() {
 }
 
 fn test_waits_share_one_request_budget() {
-    let lr = net.listen(0);
-    guard let ln = lr else let e = err_of(lr) {
+    guard let ln = net.listen(0) else |e| {
         panic("listen: " + e);
     }
-    let pr = net.port(ln as int);
-    guard let port = pr else let e = err_of(pr) {
+    guard let port = net.port(ln as int) else |e| {
         panic("port: " + e);
     }
     let st = rd_state();
@@ -225,16 +222,14 @@ gc struct RdStores {
 }
 
 fn rd_silent_redis() -> redis.Pool {
-    let lr = net.listen(0);
-    guard let ln = lr else let e = err_of(lr) {
+    guard let ln = net.listen(0) else |e| {
         panic("listen: " + e);
     }
-    let pr = net.port(ln as int);
-    guard let port = pr else let e = err_of(pr) {
+    guard let port = net.port(ln as int) else |e| {
         panic("port: " + e);
     }
     let rp = redis.new_pool("redis://127.0.0.1:" + to_str(port as int) + "/0", 2);
-    guard let p = rp else let e = err_of(rp) {
+    guard let p = rp else |e| {
         panic("pool: " + e);
     }
     return p;
@@ -274,7 +269,7 @@ fn rd_session(c: Ctx[RdStores]) -> http.Response {
     let start = time.mono() as int;
     let r = session_require(c, c.state.sessions);
     c.state.took_ns = (time.mono() as int) - start;
-    guard let _s = r else let resp = err_of(r) {
+    guard let _s = r else |resp| {
         return resp;
     }
     return text(200, "in");

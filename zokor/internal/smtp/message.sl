@@ -202,16 +202,14 @@ pub fn parse_address(s: str) -> result[Address, str] {
         if strings.contains(t, ">") {
             return err("has a '>' without a '<'");
         }
-        let r = check_addr_spec(t);
-        guard let _ok = r else let e = err_of(r) { return err(e); }
+        guard let _ok = check_addr_spec(t) else |e| { return err(e); }
         return ok(Address { name: "", addr: t });
     }
     if !strings.has_suffix(t, ">") || strings.count(t, "<") != 1 || strings.count(t, ">") != 1 {
         return err("must be name@example.com or Name <name@example.com>");
     }
     let addr = strings.slice(t, lt + 1, len(t) - 1);
-    let r = check_addr_spec(addr);
-    guard let _ok = r else let e = err_of(r) { return err(e); }
+    guard let _ok = check_addr_spec(addr) else |e| { return err(e); }
     let name = strings.trim(strings.slice(t, 0, lt));
     if len(name) >= 2 && strings.has_prefix(name, "\"") && strings.has_suffix(name, "\"") {
         name = strings.slice(name, 1, len(name) - 1);

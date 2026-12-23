@@ -56,8 +56,7 @@ gc struct OtPair {
 fn ot_exporter(url: str) -> SpanExporter {
     let cfg = span_exporter_config(url, "orders");
     cfg.flush_every = 10 * timez.MILLISECOND;
-    let r = new_span_exporter(cfg);
-    guard let e = r else let x = err_of(r) { panic(x); }
+    guard let e = new_span_exporter(cfg) else |x| { panic(x); }
     return e;
 }
 
@@ -98,8 +97,7 @@ fn ot_nested(c: Ctx[OtApp]) -> http.Response {
 fn ot_router(e: SpanExporter, ratio: float) -> Router[OtApp] {
     let cfg = trace_config();
     cfg.sample_ratio = ratio;
-    let tr = new_tracer(cfg);
-    guard let tracer = tr else let x = err_of(tr) { panic(x); }
+    guard let tracer = new_tracer(cfg) else |x| { panic(x); }
     let r = new_router(OtApp { spans: e, downstream: "" });
     r.tracing(tracer);
     r.export_spans(e);
@@ -254,7 +252,7 @@ fn test_traced_send_records_the_span_the_next_service_hangs_from() {
     let got: chan[str] = make_chan(1);
     let url = ot_downstream(got);
     let r = traced_send(e, ot_context(true), ot_get(url), until_of(time.mono() + 2000000000));
-    guard let resp = r else let x = err_of(r) { panic(x); }
+    guard let resp = r else |x| { panic(x); }
     assert(resp.status == 200);
     let header = chan_recv(got) ?? "";
     let parts = strings.split(header, "-");
@@ -273,7 +271,7 @@ fn test_traced_send_keeps_secrets_in_the_url_off_the_span() {
     let got: chan[str] = make_chan(1);
     let url = ot_downstream(got);
     let r = traced_send(e, ot_context(true), ot_get(url), until_of(time.mono() + 2000000000));
-    guard let _resp = r else let x = err_of(r) { panic(x); }
+    guard let _resp = r else |x| { panic(x); }
     assert(e.flush(2 * timez.SECOND));
     let body = ot_seen(c);
     assert(contains(body, "127.0.0.1"));
@@ -299,7 +297,7 @@ fn test_traced_send_still_passes_on_an_unsampled_trace() {
     let got: chan[str] = make_chan(1);
     let url = ot_downstream(got);
     let r = traced_send(e, ot_context(false), ot_get(url), until_of(time.mono() + 2000000000));
-    guard let _resp = r else let x = err_of(r) { panic(x); }
+    guard let _resp = r else |x| { panic(x); }
     let header = chan_recv(got) ?? "";
     assert(strings.has_suffix(header, "-00"));
     assert(e.flush(2 * timez.SECOND));
@@ -421,8 +419,7 @@ fn test_exporter_names_every_bad_setting_at_once() {
     let cfg = span_exporter_config("ftp://x", "");
     cfg.max_queue = 0;
     cfg.max_batch = 0;
-    let r = new_span_exporter(cfg);
-    guard let _e = r else let x = err_of(r) {
+    guard let _e = new_span_exporter(cfg) else |x| {
         assert(contains(x, "endpoint"));
         assert(contains(x, "service"));
         assert(contains(x, "max_queue"));
@@ -436,7 +433,7 @@ fn test_exporter_reads_the_standard_otel_variables() {
     let c = ot_collector(200);
     let r = span_exporter_from(cfg_of("OTEL_EXPORTER_OTLP_ENDPOINT=" + c.url +
         "\nOTEL_SERVICE_NAME=billing\nOTEL_EXPORTER_OTLP_HEADERS=x-api-key=k-9\n"));
-    guard let e = r else let x = err_of(r) { panic(x); }
+    guard let e = r else |x| { panic(x); }
     e.start(ot_context(true), "x").finish();
     assert(e.flush(7 * timez.SECOND));
     assert(contains(ot_seen(c), "\"stringValue\":\"billing\""));
@@ -446,7 +443,7 @@ fn test_exporter_reads_the_standard_otel_variables() {
 fn test_exporter_refuses_malformed_otel_headers() {
     let r = span_exporter_from(cfg_of("OTEL_EXPORTER_OTLP_ENDPOINT=http://x\n" +
         "OTEL_SERVICE_NAME=s\nOTEL_EXPORTER_OTLP_HEADERS=no-equals\n"));
-    guard let _e = r else let x = err_of(r) {
+    guard let _e = r else |x| {
         assert(!contains(x, "no-equals"));
         return;
     }
@@ -460,8 +457,7 @@ fn test_otel_headers_are_masked_in_config_problems() {
 fn test_tracer_refuses_a_ratio_outside_0_to_1() {
     let cfg = trace_config();
     cfg.sample_ratio = 1.5;
-    let r = new_tracer(cfg);
-    guard let _t = r else let x = err_of(r) {
+    guard let _t = new_tracer(cfg) else |x| {
         assert(contains(x, "sample_ratio"));
         return;
     }
@@ -529,10 +525,10 @@ fn test_span_is_recorded_through_the_serve_loop_even_on_a_panic() {
     spawn ot_serve_real(ln, r, sc);
     let base = "http://127.0.0.1:" + to_str(port);
     let fine = httpc.send(ot_get(base + "/fine"), until_of(time.mono() + 2000000000));
-    guard let good = fine else let x = err_of(fine) { panic(x); }
+    guard let good = fine else |x| { panic(x); }
     assert(good.status == 200);
     let bad = httpc.send(ot_get(base + "/panics"), until_of(time.mono() + 2000000000));
-    guard let broken = bad else let x = err_of(bad) { panic(x); }
+    guard let broken = bad else |x| { panic(x); }
     assert(broken.status == 500);
     assert(e.flush(2 * timez.SECOND));
     assert(e.stats().sent == 2);

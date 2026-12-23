@@ -5,7 +5,7 @@
 // languages can verify:
 //
 //     let hr = zokor.hash_password(body.password);          // at signup
-//     guard let stored = hr else let e = err_of(hr) { ... }
+//     guard let stored = hr else |e| { ... }
 //
 //     let cr = zokor.check_password(body.password, user.password_hash);
 //     guard let right = cr else { return unavailable; }     // a broken hash
@@ -104,7 +104,7 @@ fn check_django_pbkdf2(password: str, stored: str) -> result[bool, str] {
         return err("Django pbkdf2_sha256 hash: a " + to_str(len(want)) + "-byte hash");
     }
     let gr = crypto.pbkdf2_sha256(to_bytes(password), to_bytes(parts[2]), iterations, len(want));
-    guard let got = gr else let e = err_of(gr) { return err("Django pbkdf2_sha256 hash: " + e); }
+    guard let got = gr else |e| { return err("Django pbkdf2_sha256 hash: " + e); }
     return ok(crypto.constant_time_eq(got, want));
 }
 
@@ -126,7 +126,7 @@ fn check_django_scrypt(password: str, stored: str) -> result[bool, str] {
         return err("Django scrypt hash: a " + to_str(len(want)) + "-byte hash");
     }
     let gr = crypto.scrypt(to_bytes(password), to_bytes(parts[2]), n, r, p, len(want));
-    guard let got = gr else let e = err_of(gr) { return err("Django scrypt hash: " + e); }
+    guard let got = gr else |e| { return err("Django scrypt hash: " + e); }
     return ok(crypto.constant_time_eq(got, want));
 }
 

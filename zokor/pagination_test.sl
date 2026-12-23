@@ -32,8 +32,7 @@ fn pg_slice(all: [PgRow], start: int, n: int) -> [PgRow] {
 }
 
 fn pg_by_offset(c: Ctx[PgState]) -> http.Response {
-    let pr = page_of(c, 2, 3);
-    guard let p = pr else let bad = err_of(pr) { return bad; }
+    guard let p = page_of(c, 2, 3) else |bad| { return bad; }
     let rows = pg_slice(c.state.items, p.offset, p.fetch());
     return offset_page(c, p, rows, some(len(c.state.items)));
 }
@@ -43,8 +42,7 @@ fn pg_key(r: PgRow) -> [str] {
 }
 
 fn pg_by_cursor(c: Ctx[PgState]) -> http.Response {
-    let pr = page_of(c, 2, 3);
-    guard let p = pr else let bad = err_of(pr) { return bad; }
+    guard let p = page_of(c, 2, 3) else |bad| { return bad; }
     // keyset: rows with id greater than the cursor's
     let after = 0;
     let parts = cursor_parts(p);

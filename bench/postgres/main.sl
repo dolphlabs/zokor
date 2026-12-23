@@ -30,8 +30,7 @@ fn dl() -> until {
 }
 
 fn must(p: pg.Pool, sql: str) {
-    let r = pg.pool_exec(p, sql, dl());
-    guard let _n = r else let e = err_of(r) { panic(sql + ": " + e); }
+    guard let _n = pg.pool_exec(p, sql, dl()) else |e| { panic(sql + ": " + e); }
 }
 
 fn sql_for(n: int) -> str {
@@ -41,8 +40,7 @@ fn sql_for(n: int) -> str {
 
 fn raw_query(p: pg.Pool, sql: str) -> int {
     let no_args: [pg.Arg] = [];
-    let r = pg.pool_query(p, sql, no_args, dl());
-    guard let rows = r else let e = err_of(r) { panic(e); }
+    guard let rows = pg.pool_query(p, sql, no_args, dl()) else |e| { panic(e); }
     let out: [User] = [];
     let ci = pg.col(rows, "id");
     let ce = pg.col(rows, "email");
@@ -70,20 +68,19 @@ fn raw_query(p: pg.Pool, sql: str) -> int {
 fn zokor_query(p: pg.Pool, sql: str) -> int {
     let no_args: [pg.Arg] = [];
     let r: result[[User], str] = zokor.query_all(p, sql, no_args, dl());
-    guard let users = r else let e = err_of(r) { panic(e); }
+    guard let users = r else |e| { panic(e); }
     return len(users);
 }
 
 fn bump(c: pg.Conn, id: int) -> result[int, str] {
     let r = pg.query(c, "update zokor_b_users set active = not active where id = $1",
                      [pg.arg_int(id)], dl());
-    guard let _r = r else let e = err_of(r) { return err(e); }
+    guard let _r = r else |e| { return err(e); }
     return ok(1);
 }
 
 fn raw_tx(p: pg.Pool) -> int {
-    let cr = pg.acquire(p, dl());
-    guard let c = cr else let e = err_of(cr) { panic(e); }
+    guard let c = pg.acquire(p, dl()) else |e| { panic(e); }
     let _b = pg.exec(c, "BEGIN", dl());
     let r = bump(c, 1);
     let _c = pg.exec(c, "COMMIT", dl());
@@ -157,8 +154,7 @@ if len(url) == 0 {
     println("set ZOKOR_TEST_DATABASE_URL");
     exit(1);
 }
-let pr = pg.new_pool(url, 4);
-guard let p = pr else let e = err_of(pr) { println(e); exit(1); }
+guard let p = pg.new_pool(url, 4) else |e| { println(e); exit(1); }
 must(p, "drop table if exists zokor_b_users");
 must(p, "create table zokor_b_users (id int primary key, email text not null, name text, " +
         "active bool not null, created timestamptz not null default now())");

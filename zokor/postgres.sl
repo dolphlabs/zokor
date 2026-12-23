@@ -22,7 +22,7 @@
 //     let r: result[[User], str] = zokor.query_all(c.state.db,
 //         "select id, email, name from users where org = $1",
 //         [pg.arg_int(org)], deadline);
-//     guard let users = r else let e = err_of(r) {
+//     guard let users = r else |e| {
 //         return zokor.db_failure(c.errors, e, c.request_id);
 //     }
 //
@@ -157,7 +157,7 @@ fn row_into(sb: builder.Str, rows: pg.Rows, keys: [str], r: int) {
 // Every row as a T, matched by column name without intermediate JSON text.
 pub fn rows_as[T](rows: pg.Rows) -> result[[T], str] {
     let out: result[[T], str] = pg.rows_as(rows);
-    guard let list = out else let e = err_of(out) {
+    guard let list = out else |e| {
         return err("rows do not fit the struct: " + e);
     }
     return ok(list);
@@ -166,8 +166,7 @@ pub fn rows_as[T](rows: pg.Rows) -> result[[T], str] {
 // Runs `sql` with `args` on a pooled connection and returns every row as
 // a T.
 pub fn query_all[T](p: pg.Pool, sql: str, args: [pg.Arg], deadline: until) -> result[[T], str] {
-    let qr = pg.pool_query(p, sql, args, deadline);
-    guard let rows = qr else let e = err_of(qr) {
+    guard let rows = pg.pool_query(p, sql, args, deadline) else |e| {
         return err(e);
     }
     return rows_as(rows);
@@ -176,7 +175,7 @@ pub fn query_all[T](p: pg.Pool, sql: str, args: [pg.Arg], deadline: until) -> re
 // The first row as a T, none when the query returned no row.
 pub fn query_one[T](p: pg.Pool, sql: str, args: [pg.Arg], deadline: until) -> result[opt[T], str] {
     let r: result[[T], str] = query_all(p, sql, args, deadline);
-    guard let list = r else let e = err_of(r) {
+    guard let list = r else |e| {
         return err(e);
     }
     if len(list) == 0 {
@@ -187,8 +186,7 @@ pub fn query_one[T](p: pg.Pool, sql: str, args: [pg.Arg], deadline: until) -> re
 
 // The same on a connection you hold -- inside a transaction body.
 pub fn conn_query_all[T](c: pg.Conn, sql: str, args: [pg.Arg], deadline: until) -> result[[T], str] {
-    let qr = pg.query(c, sql, args, deadline);
-    guard let rows = qr else let e = err_of(qr) {
+    guard let rows = pg.query(c, sql, args, deadline) else |e| {
         return err(e);
     }
     return rows_as(rows);
@@ -206,7 +204,7 @@ pub fn conn_query_all[T](c: pg.Conn, sql: str, args: [pg.Arg], deadline: until) 
 //         let d = until_of(time.mono() + 2000000000);
 //         let a = pg.query(c, "update accounts set balance = balance - $1 where id = $2",
 //                          [pg.arg_int(t.amount), pg.arg_int(t.from)], d);
-//         guard let _a = a else let e = err_of(a) { return err(e); }
+//         guard let _a = a else |e| { return err(e); }
 //         ...
 //         return ok(0);
 //     }
@@ -214,29 +212,25 @@ pub fn conn_query_all[T](c: pg.Conn, sql: str, args: [pg.Arg], deadline: until) 
 //     let r = zokor.transaction(c.state.db, transfer, move_funds, deadline);
 pub fn transaction[A, R](p: pg.Pool, arg: A, body: fn(pg.Conn, A) -> result[R, str],
                          deadline: until) -> result[R, str] {
-    let cr = pg.acquire(p, deadline);
-    guard let conn = cr else let e = err_of(cr) {
+    guard let conn = pg.acquire(p, deadline) else |e| {
         return err(e);
     }
-    let br = pg.exec(conn, "BEGIN", deadline);
-    guard let _b = br else let e = err_of(br) {
+    guard let _b = pg.exec(conn, "BEGIN", deadline) else |e| {
         pg.release(p, conn);
         return err(e);
     }
     // In its own task, so a panic in the body is a rollback, not a
     // connection stuck in an open transaction for the rest of its life.
     let h = spawn run_tx_body(body, conn, arg);
-    let jr = join_wait(h);
-    guard let r = jr else let pe = err_of(jr) {
+    guard let r = join_wait(h) else |pe| {
         rollback_and_release(p, conn, deadline);
         return err("transaction body panicked: " + pe);
     }
-    guard let v = r else let e = err_of(r) {
+    guard let v = r else |e| {
         rollback_and_release(p, conn, deadline);
         return err(e);
     }
-    let cm = pg.exec(conn, "COMMIT", deadline);
-    guard let _c = cm else let e = err_of(cm) {
+    guard let _c = pg.exec(conn, "COMMIT", deadline) else |e| {
         rollback_and_release(p, conn, deadline);
         return err(e);
     }

@@ -3,8 +3,7 @@ import "strings";
 import "time";
 
 fn metrics_test_store() -> Metrics {
-    let made = new_metrics(metrics_config());
-    guard let m = made else let e = err_of(made) { panic(e); }
+    guard let m = new_metrics(metrics_config()) else |e| { panic(e); }
     return m;
 }
 
@@ -33,17 +32,14 @@ fn test_metrics_histograms_caps_and_custom_values() {
     let cfg = metrics_config();
     cfg.buckets_ns = [1000000, 10000000];
     cfg.max_series = 1;
-    let made = new_metrics(cfg);
-    guard let m = made else let e = err_of(made) { panic(e); }
+    guard let m = new_metrics(cfg) else |e| { panic(e); }
     m.enter(); m.leave("GET", "/x\"\\\n", 200, 500000);
     m.enter(); m.leave("GET", "/x\"\\\n", 200, 5000000);
     m.enter(); m.leave("GET", "/new", 404, 1);
-    let cr = m.counter("service_jobs_total", "jobs\ncompleted");
-    guard let counter = cr else let e = err_of(cr) { panic(e); }
+    guard let counter = m.counter("service_jobs_total", "jobs\ncompleted") else |e| { panic(e); }
     assert((counter.add(3) ?? false));
     assert(!(counter.add(-1) ?? false));
-    let gr = m.gauge("service_queue_depth", "queued jobs");
-    guard let gauge = gr else let e = err_of(gr) { panic(e); }
+    guard let gauge = m.gauge("service_queue_depth", "queued jobs") else |e| { panic(e); }
     gauge.set(7);
     let body = metrics_text(m);
     assert(strings.contains(body, "le=\"0.001\"} 1\n"), body);
@@ -155,8 +151,7 @@ fn test_metrics_config_reports_every_bad_field() {
     cfg.max_series = 0;
     cfg.max_custom = 0;
     cfg.buckets_ns = [0, 0];
-    let r = new_metrics(cfg);
-    guard let _m = r else let e = err_of(r) {
+    guard let _m = new_metrics(cfg) else |e| {
         assert(strings.contains(e, "path") && strings.contains(e, "max_series") && strings.contains(e, "max_custom"), e);
         assert(strings.contains(e, "buckets_ns[0]") && strings.contains(e, "buckets_ns[1]"), e);
         return;

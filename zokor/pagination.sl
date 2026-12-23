@@ -14,7 +14,7 @@
 // and an insert between requests neither skips nor repeats a row.
 //
 //     let pr = zokor.page_of(c, 20, 100);         // ?limit, ?offset or ?cursor
-//     guard let p = pr else let bad = err_of(pr) { return bad; }  // 422, named
+//     guard let p = pr else |bad| { return bad; }  // 422, named
 //     // ... query p.fetch() rows (one more than the page: tells if there is a next)
 //     return zokor.cursor_page(c, p, rows, order_key);
 //

@@ -6,7 +6,7 @@ fn okv(r: result[bool, str]) -> bool {
 }
 
 fn why(r: result[bool, str]) -> str {
-    guard let _v = r else let e = err_of(r) {
+    guard let _v = r else |e| {
         return e;
     }
     return "";

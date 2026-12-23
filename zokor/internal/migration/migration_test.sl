@@ -2,7 +2,7 @@ import "builder";
 
 fn test_split_keeps_semicolons_in_strings_and_comments() {
     let r = statements("select E'a\\';b'; /* ; */ select $$c;d$$; -- tail");
-    guard let ss = r else let e = err_of(r) { panic(e); }
+    guard let ss = r else |e| { panic(e); }
     assert(len(ss) == 2);
     let invalid = statements("-- comments only");
     guard let _s = invalid else { return; }
@@ -16,7 +16,6 @@ fn test_many_dollar_quotes_and_partial_delimiters() {
         sb.write("select $aaa$partial $aaX then $aa$ and ; $aaa$;");
         i = i + 1;
     }
-    let r = statements(sb.finish());
-    guard let ss = r else let e = err_of(r) { panic(e); }
+    guard let ss = statements(sb.finish()) else |e| { panic(e); }
     assert(len(ss) == 10000);
 }

@@ -200,8 +200,7 @@ fn test_logger_from_reads_the_settings() {
 fn test_logger_from_reports_every_bad_setting() {
     let c = cfg_of("LOG_FORMAT=xml\nLOG_LEVEL=loud\nLOG_REQUESTS=maybe\n");
     let _lg = logger_from(c);
-    let r = check(c);
-    guard let _ok = r else let e = err_of(r) {
+    guard let _ok = check(c) else |e| {
         assert(strings.contains(e, "LOG_FORMAT"), e);
         assert(strings.contains(e, "LOG_LEVEL"), e);
         assert(strings.contains(e, "LOG_REQUESTS"), e);

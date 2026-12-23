@@ -125,8 +125,7 @@ fn test_security_from_config_reports_problems() {
     let c = cfg_of("FRAME_OPTIONS=ALLOWALL\nHSTS_MAX_AGE=forever\n");
     let lines = security_lines(security_from(c));
     assert(len(lines) == 5, "problems fall back to the defaults, not to nothing");
-    let r = check(c);
-    guard let _ok = r else let e = err_of(r) {
+    guard let _ok = check(c) else |e| {
         assert(strings.contains(e, "HSTS_MAX_AGE") && strings.contains(e, "DENY or SAMEORIGIN"), e);
         return;
     }

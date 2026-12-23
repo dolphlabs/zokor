@@ -44,16 +44,14 @@ fn client_text(s: str) -> bytes {
 }
 
 fn msgs(c: Conn, chunk: bytes) -> [Message] {
-    let r = receive(c, chunk);
-    guard let m = r else let e = err_of(r) {
+    guard let m = receive(c, chunk) else |e| {
         panic("expected messages: " + e);
     }
     return m;
 }
 
 fn refusal(c: Conn, chunk: bytes) -> str {
-    let r = receive(c, chunk);
-    guard let _m = r else let e = err_of(r) {
+    guard let _m = receive(c, chunk) else |e| {
         return e;
     }
     return "";
@@ -254,8 +252,7 @@ fn test_frames_we_send() {
 // ---------------------------------------------------------------- //
 
 fn sio_of(c: Conn, m: Message) -> SioEvent {
-    let r = sio_receive(c, m);
-    guard let e = r else let why = err_of(r) {
+    guard let e = sio_receive(c, m) else |why| {
         panic("expected a socket.io event: " + why);
     }
     return e;
@@ -333,8 +330,7 @@ fn test_socketio_acks_and_namespaces() {
 fn test_socketio_rejects_a_binary_frame_as_a_packet() {
     let c = new_conn(default_ws());
     let m = only(c, client_frame(2, to_bytes("raw"), true));
-    let r = sio_receive(c, m);
-    guard let _e = r else let why = err_of(r) {
+    guard let _e = sio_receive(c, m) else |why| {
         assert(why == "a socket.io packet must arrive in a text frame");
         return;
     }

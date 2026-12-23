@@ -114,7 +114,7 @@ impl TestRequest {
     pub fn build(self: TestRequest) -> http.Request {
         let rr = http.request(to_str(self.method), self.path, "HTTP/1.1",
                               self.headers, self.body);
-        guard let r = rr else let e = err_of(rr) {
+        guard let r = rr else |e| {
             panic("TestRequest.build: " + e);
         }
         return r;

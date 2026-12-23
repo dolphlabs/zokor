@@ -12,8 +12,7 @@ fn fs_api(c: Ctx[FsState]) -> http.Response {
 fn fs_router() -> Router[FsState] {
     let r = new_router(FsState { n: 0 });
     r.get("/assets/api", fs_api);
-    let mr = files_at("/assets", "testdata/files/public");
-    guard let m = mr else let e = err_of(mr) { panic(e); }
+    guard let m = files_at("/assets", "testdata/files/public") else |e| { panic(e); }
     r.files(m);
     return r;
 }
@@ -121,8 +120,7 @@ fn test_head_and_other_methods() {
 }
 
 fn test_long_cache_for_hashed_assets_and_bad_mounts() {
-    let mr = files_at("/static/", "testdata/files/public");
-    guard let m = mr else let e = err_of(mr) { panic(e); }
+    guard let m = files_at("/static/", "testdata/files/public") else |e| { panic(e); }
     m.max_age = 31536000;
     m.immutable = true;
     let r = new_router(FsState { n: 0 });
@@ -138,7 +136,7 @@ fn test_long_cache_for_hashed_assets_and_bad_mounts() {
 }
 
 fn err_or_text(r: result[FileMount, str]) -> str {
-    guard let _m = r else let e = err_of(r) {
+    guard let _m = r else |e| {
         return e;
     }
     return "";

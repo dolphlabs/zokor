@@ -10,7 +10,7 @@
 //
 //     fn require_user(c: zokor.Ctx[App]) -> opt[http.Response] {
 //         let r: result[Claims, http.Response] = zokor.bearer_claims(c, c.state.jwt);
-//         guard let claims = r else let deny = err_of(r) {
+//         guard let claims = r else |deny| {
 //             return some(deny);
 //         }
 //         c.set_local("user_id", claims.sub);
@@ -76,8 +76,7 @@ pub fn jwt_auth(secrets: [str]) -> result[JwtAuth, str] {
 // result then has no keys and refuses every token.
 pub fn jwt_auth_from(cfg: Config) -> JwtAuth {
     let raw = str_or(cfg, "JWT_SECRETS", "");
-    let r = jwt_auth(comma_list(raw));
-    guard let a = r else let e = err_of(r) {
+    guard let a = jwt_auth(comma_list(raw)) else |e| {
         record(cfg, "JWT_SECRETS", raw, e);
         return JwtAuth { keys: [], audience: "", issuer: "", leeway: 30 };
     }
@@ -125,7 +124,7 @@ pub fn token_problem(token: str, a: JwtAuth, now: int) -> str {
     let why = "signature does not match any key";
     for k in a.keys {
         let r: result[StdClaims, str] = jwt.verify(token, k);
-        guard let std = r else let e = err_of(r) {
+        guard let std = r else |e| {
             why = e;
             continue;
         }
@@ -255,8 +254,7 @@ pub fn api_keys(entries: [str]) -> result[ApiKeys, str] {
 // `cfg`; the result then accepts no key.
 pub fn api_keys_from(cfg: Config) -> ApiKeys {
     let raw = str_or(cfg, "API_KEYS", "");
-    let r = api_keys(comma_list(raw));
-    guard let k = r else let e = err_of(r) {
+    guard let k = api_keys(comma_list(raw)) else |e| {
         record(cfg, "API_KEYS", raw, e);
         return ApiKeys { names: [], digests: [] };
     }

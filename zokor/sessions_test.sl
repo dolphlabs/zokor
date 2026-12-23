@@ -50,28 +50,24 @@ fn ss_subject(test: str) -> str {
 }
 
 fn ss_login(c: Ctx[SsApp]) -> http.Response {
-    let sr = session_start(c, c.state.sessions, c.header("x-user"));
-    guard let s = sr else let e = err_of(sr) {
+    guard let s = session_start(c, c.state.sessions, c.header("x-user")) else |e| {
         panic(e);
     }
-    let r = session_cookie(ok_json("{}"), c.state.sessions, s);
-    guard let resp = r else let e = err_of(r) {
+    guard let resp = session_cookie(ok_json("{}"), c.state.sessions, s) else |e| {
         panic(e);
     }
     return resp;
 }
 
 fn ss_me(c: Ctx[SsApp]) -> http.Response {
-    let r = session_require(c, c.state.sessions);
-    guard let s = r else let denied = err_of(r) {
+    guard let s = session_require(c, c.state.sessions) else |denied| {
         return denied;
     }
     return text(200, s.subject);
 }
 
 fn ss_logout(c: Ctx[SsApp]) -> http.Response {
-    let r = session_end(c, c.state.sessions, ok_json("{}"));
-    guard let resp = r else let e = err_of(r) {
+    guard let resp = session_end(c, c.state.sessions, ok_json("{}")) else |e| {
         panic(e);
     }
     return resp;

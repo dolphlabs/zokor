@@ -28,7 +28,7 @@ fn sh_unique(what: str) -> str {
 
 fn sh_dead_pool() -> redis.Pool {
     let pr = redis.new_pool("redis://127.0.0.1:1/0", 1);
-    guard let p = pr else let e = err_of(pr) {
+    guard let p = pr else |e| {
         panic(e);
     }
     return p;

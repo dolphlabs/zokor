@@ -16,7 +16,7 @@
 //
 //     fn me(c: zokor.Ctx[App]) -> http.Response {
 //         let r = zokor.session_require(c, c.state.sessions);
-//         guard let s = r else let denied = err_of(r) { return denied; }
+//         guard let s = r else |denied| { return denied; }
 //         return ... s.subject ...;
 //     }
 //
@@ -250,7 +250,7 @@ impl Sessions {
             }
             let sr = redis.pool_do(p, [to_bytes("SET"), remote_slot(s.key), to_bytes(text),
                                        to_bytes("PX"), to_bytes(to_str(ms))], dl);
-            guard let _set = sr else let e = err_of(sr) {
+            guard let _set = sr else |e| {
                 return err("session store: " + e);
             }
             return ok(0);
@@ -280,12 +280,12 @@ impl Sessions {
         }
         let dl = self.store_deadline(cap);
         let ar = redis.pool_do(p, [to_bytes("SADD"), remote_index(s.subject), to_bytes(s.key)], dl);
-        guard let _a = ar else let e = err_of(ar) {
+        guard let _a = ar else |e| {
             return err("session store: " + e);
         }
         let xr = redis.pool_do(p, [to_bytes("PEXPIRE"), remote_index(s.subject),
                                    to_bytes(to_str(self.absolute_ttl / timez.MILLISECOND))], dl);
-        guard let _x = xr else let e = err_of(xr) {
+        guard let _x = xr else |e| {
             return err("session store: " + e);
         }
         return ok(0);
@@ -294,7 +294,7 @@ impl Sessions {
     fn fetch(self: Sessions, key: str, now: int, cap: int) -> result[opt[str], str] {
         if let p = self.remote {
             let gr = redis.pool_do(p, [to_bytes("GET"), remote_slot(key)], self.store_deadline(cap));
-            guard let got = gr else let e = err_of(gr) {
+            guard let got = gr else |e| {
                 return err("session store: " + e);
             }
             guard let raw = got.bulk else {
@@ -320,12 +320,11 @@ impl Sessions {
     fn forget(self: Sessions, key: str, subject: str, cap: int) -> result[int, str] {
         if let p = self.remote {
             let dl = self.store_deadline(cap);
-            let dr = redis.pool_do(p, [to_bytes("DEL"), remote_slot(key)], dl);
-            guard let _d = dr else let e = err_of(dr) {
+            guard let _d = redis.pool_do(p, [to_bytes("DEL"), remote_slot(key)], dl) else |e| {
                 return err("session store: " + e);
             }
             let sr = redis.pool_do(p, [to_bytes("SREM"), remote_index(subject), to_bytes(key)], dl);
-            guard let _s = sr else let e = err_of(sr) {
+            guard let _s = sr else |e| {
                 return err("session store: " + e);
             }
             return ok(0);
@@ -346,8 +345,7 @@ impl Sessions {
         }
         let key = session_key(token);
         let now = self.now_ns();
-        let fr = self.fetch(key, now, cap);
-        guard let found = fr else let e = err_of(fr) {
+        guard let found = self.fetch(key, now, cap) else |e| {
             return err(e);
         }
         guard let text = found else {
@@ -363,8 +361,7 @@ impl Sessions {
             seen: st.seen, key: key, token: ""
         };
         if self.time_left(s, now) <= 0 {
-            let fg = self.forget(key, s.subject, cap);
-            guard let _f = fg else let e = err_of(fg) {
+            guard let _f = self.forget(key, s.subject, cap) else |e| {
                 return err(e);
             }
             return ok(none);
@@ -388,7 +385,7 @@ impl Sessions {
         if let p = self.remote {
             let dl = self.store_deadline(0);
             let mr = redis.pool_do(p, [to_bytes("SMEMBERS"), remote_index(subject)], dl);
-            guard let members = mr else let e = err_of(mr) {
+            guard let members = mr else |e| {
                 return err("session store: " + e);
             }
             let ended = 0;
@@ -397,13 +394,12 @@ impl Sessions {
                     continue;
                 }
                 let dr = redis.pool_do(p, [to_bytes("DEL"), remote_slot(to_str(raw))], dl);
-                guard let _d = dr else let e = err_of(dr) {
+                guard let _d = dr else |e| {
                     return err("session store: " + e);
                 }
                 ended = ended + 1;
             }
-            let xr = redis.pool_do(p, [to_bytes("DEL"), remote_index(subject)], dl);
-            guard let _x = xr else let e = err_of(xr) {
+            guard let _x = redis.pool_do(p, [to_bytes("DEL"), remote_index(subject)], dl) else |e| {
                 return err("session store: " + e);
             }
             return ok(ended);
@@ -443,22 +439,18 @@ pub fn session_start[S](c: Ctx[S], ss: Sessions, subject: str) -> result[Session
     if len(subject) == 0 {
         return err("a session needs a subject");
     }
-    let lr = ss.load(c.cookie(ss.cookie.name), c.deadline_ns);
-    guard let before = lr else let e = err_of(lr) {
+    guard let before = ss.load(c.cookie(ss.cookie.name), c.deadline_ns) else |e| {
         return err(e);
     }
     if let old = before {
-        let fg = ss.forget(old.key, old.subject, c.deadline_ns);
-        guard let _f = fg else let e = err_of(fg) {
+        guard let _f = ss.forget(old.key, old.subject, c.deadline_ns) else |e| {
             return err(e);
         }
     }
-    let tr = new_token();
-    guard let token = tr else let e = err_of(tr) {
+    guard let token = new_token() else |e| {
         return err(e);
     }
-    let cr = new_token();
-    guard let csrf = cr else let e = err_of(cr) {
+    guard let csrf = new_token() else |e| {
         return err(e);
     }
     let now = ss.now_ns();
@@ -467,12 +459,10 @@ pub fn session_start[S](c: Ctx[S], ss: Sessions, subject: str) -> result[Session
         subject: subject, csrf: csrf, created: now, data: data, seen: now,
         key: session_key(token), token: token
     };
-    let pr = ss.put(s, now, c.deadline_ns);
-    guard let _p = pr else let e = err_of(pr) {
+    guard let _p = ss.put(s, now, c.deadline_ns) else |e| {
         return err(e);
     }
-    let ir = ss.index(s, c.deadline_ns);
-    guard let _i = ir else let e = err_of(ir) {
+    guard let _i = ss.index(s, c.deadline_ns) else |e| {
         return err(e);
     }
     return ok(s);
@@ -507,13 +497,11 @@ pub fn session_require[S](c: Ctx[S], ss: Sessions) -> result[Session, http.Respo
 
 // Logs the request out: ends its session and clears the cookie on `resp`.
 pub fn session_end[S](c: Ctx[S], ss: Sessions, resp: http.Response) -> result[http.Response, str] {
-    let r = session_of(c, ss);
-    guard let found = r else let e = err_of(r) {
+    guard let found = session_of(c, ss) else |e| {
         return err(e);
     }
     if let s = found {
-        let fg = ss.forget(s.key, s.subject, c.deadline_ns);
-        guard let _f = fg else let e = err_of(fg) {
+        guard let _f = ss.forget(s.key, s.subject, c.deadline_ns) else |e| {
             return err(e);
         }
     }
